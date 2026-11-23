@@ -203,6 +203,7 @@
   <h1>快捷指令速查卡</h1>
   <span class="sub">Shortcut Hub</span>
   <span class="sp"></span>
+  <button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button>
   <span class="chip">内置 <b id="builtinCount">0</b> 条</span>
   <span class="chip">自定义 <b id="customCount">0</b> 条</span>
   <button class="icon" id="themeBtn" title="切换亮/暗主题">◐</button>
@@ -543,16 +544,22 @@ let rendered = [];
 const groupColor = {};
 GROUPS.forEach(g => groupColor[g.name] = g.color);
 
+let _entriesCache = null, _customSig = '';
+function mkEntry(id, app, color, keys, desc, kind, custom) {
+  return { id, app, color, keys, desc, kind, custom, _hay: norm(keys + desc + app) };
+}
 function allEntries() {
+  const sig = customs.map(c => c.id + '\u0001' + c.app + '\u0001' + c.keys + '\u0001' + c.desc).join('\u0002');
+  if (_entriesCache && sig === _customSig) return _entriesCache;
   const list = [];
-  GROUPS.forEach((g, gi) => g.items.forEach((it, ii) => list.push({
-    id: 'b' + gi + '-' + ii, app: g.name, color: g.color, keys: it[0], desc: it[1],
-    kind: g.kind || 'keys', custom: false
-  })));
-  customs.forEach(c => list.push({
-    id: c.id, app: c.app, color: groupColor[c.app] || '#9aa6b6', keys: c.keys, desc: c.desc,
-    kind: groupColor[c.app] ? (GROUPS.find(g => g.name === c.app).kind || 'keys') : 'keys', custom: true
-  }));
+  GROUPS.forEach((g, gi) => g.items.forEach((it, ii) => list.push(
+    mkEntry('b' + gi + '-' + ii, g.name, g.color, it[0], it[1], g.kind || 'keys', false)
+  )));
+  customs.forEach(c => list.push(
+    mkEntry(c.id, c.app, groupColor[c.app] || '#9aa6b6', c.keys, c.desc,
+      groupColor[c.app] ? (GROUPS.find(g => g.name === c.app).kind || 'keys') : 'keys', true)
+  ));
+  _entriesCache = list; _customSig = sig;
   return list;
 }
 
@@ -606,8 +613,7 @@ function render() {
     if (curApp !== '__all__' && e.app !== curApp) return false;
     if (favOnly && !favs.has(e.id)) return false;
     if (!terms.length) return true;
-    const hay = norm(e.keys + e.desc + e.app);
-    return terms.every(t => hay.includes(t));
+    return terms.every(t => e._hay.includes(t));
   });
 
   rendered = list;
@@ -669,15 +675,68 @@ function render() {
   document.getElementById('clearHint').style.display = rawQ ? 'none' : '';
 }
 
+/* ============ 局部更新：避免 503 条卡片整页重绘 ============ */
+function syncStar(item, fav) {
+  item.classList.toggle('fav', fav);
+  const star = item.querySelector('.act.star');
+  if (star) { star.classList.toggle('on', fav); star.textContent = fav ? '★' : '☆'; }
+}
+function syncGroupFavBtn(section) {
+  const btn = section.querySelector('.gact[data-act="fav-all"]');
+  if (!btn) return;
+  const items = rendered.filter(x => x.app === section.dataset.group);
+  const allFav = items.length > 0 && items.every(x => favs.has(x.id));
+  btn.classList.toggle('on', allFav);
+  btn.textContent = (allFav ? '★' : '☆') + ' 收藏';
+}
+function toggleFavItem(entry, item) {
+  const fav = !favs.has(entry.id);
+  fav ? favs.add(entry.id) : favs.delete(entry.id);
+  save(K_FAV, [...favs]);
+  if (favOnly) { render(); return; }
+  syncStar(item, fav);
+  const section = item.closest('.group');
+  if (section) syncGroupFavBtn(section);
+}
+function toggleFavGroup(section, items) {
+  const allFav = items.length > 0 && items.every(x => favs.has(x.id));
+  items.forEach(x => allFav ? favs.delete(x.id) : favs.add(x.id));
+  save(K_FAV, [...favs]);
+  if (favOnly) { render(); return; }
+  section.querySelectorAll('.item').forEach(item => syncStar(item, !allFav));
+  syncGroupFavBtn(section);
+  toast((allFav ? '已取消收藏' : '已收藏') + '本组 ' + items.length + ' 条');
+}
+function toggleFoldGroup(section) {
+  const name = section.dataset.group;
+  collapsed.has(name) ? collapsed.delete(name) : collapsed.add(name);
+  save(K_FOLD, [...collapsed]);
+  section.classList.toggle('collapsed', collapsed.has(name));
+}
+function toggleView() {
+  compact = !compact; save(K_COMPACT, compact);
+  $main.querySelectorAll('.grid').forEach(g => g.classList.toggle('compact', compact));
+  const btn = document.getElementById('viewBtn');
+  btn.classList.toggle('on', compact);
+  btn.textContent = compact ? '▤ 网格' : '☰ 紧凑';
+}
+
 /* ============ 事件 ============ */
-document.getElementById('q').addEventListener('input', render);
-document.getElementById('clearBtn').onclick = () => { document.getElementById('q').value = ''; render(); document.getElementById('q').focus(); };
+let searchTimer = null;
+document.getElementById('q').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(render, 120);
+});
+document.getElementById('clearBtn').onclick = () => {
+  clearTimeout(searchTimer);
+  document.getElementById('q').value = ''; render(); document.getElementById('q').focus();
+};
 document.getElementById('apps').addEventListener('click', e => {
   const b = e.target.closest('[data-app]'); if (!b) return;
   curApp = b.dataset.app; render();
 });
 document.getElementById('favBtn').onclick = () => { favOnly = !favOnly; render(); };
-document.getElementById('viewBtn').onclick = () => { compact = !compact; save(K_COMPACT, compact); render(); };
+document.getElementById('viewBtn').onclick = toggleView;
 $main.addEventListener('click', e => {
   const gact = e.target.closest('.gact');
   if (gact) {
@@ -688,10 +747,7 @@ $main.addEventListener('click', e => {
     if (act === 'copy-all') {
       copy(items.map(x => x.keys + '  ' + x.desc).join('\n'));
     } else if (act === 'fav-all') {
-      const allFav = items.every(x => favs.has(x.id));
-      items.forEach(x => allFav ? favs.delete(x.id) : favs.add(x.id));
-      save(K_FAV, [...favs]); render();
-      toast((allFav ? '已取消收藏' : '已收藏') + '本组 ' + items.length + ' 条');
+      toggleFavGroup(group, items);
     } else if (act === 'export') {
       const md = ['# ' + name, '', '| 快捷键 | 功能 |', '| --- | --- |']
         .concat(items.map(x => '| `' + x.keys.replace(/\|/g, '\\|') + '` | ' + x.desc.replace(/\|/g, '\\|') + ' |')).join('\n');
@@ -702,8 +758,7 @@ $main.addEventListener('click', e => {
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       toast('已导出 ' + name + ' · ' + items.length + ' 条');
     } else if (act === 'fold') {
-      collapsed.has(name) ? collapsed.delete(name) : collapsed.add(name);
-      save(K_FOLD, [...collapsed]); render();
+      toggleFoldGroup(group);
     }
     return;
   }
@@ -715,8 +770,7 @@ $main.addEventListener('click', e => {
   if (actBtn) {
     const act = actBtn.dataset.act;
     if (act === 'fav') {
-      favs.has(entry.id) ? favs.delete(entry.id) : favs.add(entry.id);
-      save(K_FAV, [...favs]); render();
+      toggleFavItem(entry, item);
     } else if (act === 'copy') copy(entry.keys);
     else if (act === 'edit') openEdit(entry);
     return;

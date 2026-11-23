@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSV 数据工作台 · CSV Desk</title>
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:hidden;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;display:flex;flex-direction:column}
+  .mono,textarea,input,select{font-family:"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  .titlebar{display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;flex:none;background:var(--bg2);border-bottom:1px solid var(--line)}
+  .logo{width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  .chip{font-size:12px;color:var(--dim);padding:3px 10px;border:1px solid var(--line);border-radius:20px}.chip b{color:var(--fg);font-family:Consolas,monospace}
+  button,input,select{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  input{cursor:text}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}
+  button.icon{padding:4px 9px;font-size:13px}
+  .toolbar{display:flex;align-items:center;gap:7px;flex:none;padding:8px 12px;background:var(--bg2);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .toolbar .sep{width:1px;height:18px;background:var(--line);margin:0 3px}
+  .toolbar label{color:var(--dim);font-size:11.5px}
+  .views{display:flex;flex:none;border-bottom:1px solid var(--line);background:var(--bg2)}
+  .views button{border:0;border-radius:0;background:transparent;color:var(--dim);padding:7px 16px;border-bottom:2px solid transparent}
+  .views button.on{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+  main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+  .view{flex:1;min-height:0;display:none;flex-direction:column}
+  .view.on{display:flex}
+  .tablewrap{flex:1;min-height:0;overflow:auto}
+  table{border-collapse:collapse;font-size:12px;width:100%}
+  th,td{border:1px solid var(--line);padding:5px 9px;text-align:left;white-space:nowrap}
+  th{background:var(--bg2);color:var(--dim);font-weight:500;position:sticky;top:0;z-index:2;cursor:pointer;user-select:none}
+  th:hover{color:var(--fg)}
+  th .arrow{color:var(--accent);font-size:10px}
+  tbody tr:nth-child(even){background:rgba(128,128,128,.04)}
+  tbody tr:hover{background:rgba(76,141,255,.12)}
+  td:first-child{color:var(--dim);text-align:right;user-select:none;font-size:11px}
+  .empty{padding:50px;text-align:center;color:var(--dim)}
+  textarea{flex:1;min-height:0;width:100%;border:0;outline:0;background:var(--bg);color:var(--fg);padding:14px 16px;font-size:12px;line-height:1.7;resize:none}
+  .statbar{display:flex;align-items:center;gap:14px;flex:none;height:28px;padding:0 12px;background:var(--bg2);border-top:1px solid var(--line);color:var(--dim);font-size:11px}
+  .statbar b{color:var(--fg);font-family:Consolas,monospace}
+  .err{color:var(--err)}
+  .toast{position:fixed;bottom:40px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:640px){.titlebar .chip,.titlebar .sub{display:none}.toolbar{gap:4px}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">▦</div><h1>CSV 数据工作台</h1><span class="sub">CSV Desk</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><span class="chip">行 <b id="cRows">0</b></span><span class="chip">列 <b id="cCols">0</b></span>
+  <button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="toolbar">
+  <button id="loadBtn">载入示例</button>
+  <button id="fileBtn">打开 .csv</button><input type="file" id="fileIn" accept=".csv,.txt" style="display:none">
+  <span class="sep"></span>
+  <label>分隔符</label><select id="delim"><option value="auto">自动识别</option><option value=",">逗号 ,</option><option value=";">分号 ;</option><option value="\t">制表符 Tab</option><option value="|">竖线 |</option></select>
+  <label>首行为表头</label><input type="checkbox" id="hasHeader" checked>
+  <span class="sep"></span>
+  <button id="filterBtn">筛选</button>
+  <input id="filterIn" placeholder="筛选关键字（所有列）" style="width:170px">
+  <button id="clearFilter">清除</button>
+  <span class="sep"></span>
+  <button id="jsonBtn">复制 JSON</button>
+  <button id="csvBtn">复制 CSV</button>
+  <button class="primary" id="downloadBtn">下载 CSV</button>
+</div>
+<div class="views">
+  <button class="on" data-view="table">表格</button>
+  <button data-view="source">源文本</button>
+  <button data-view="json">JSON 预览</button>
+</div>
+<main>
+  <div class="view on" id="vTable"><div class="tablewrap" id="tablewrap"></div></div>
+  <div class="view" id="vSource"><textarea id="source" spellcheck="false" placeholder="粘贴 CSV 文本，或点「载入示例」…"></textarea></div>
+  <div class="view" id="vJson"><textarea id="jsonView" readonly spellcheck="false"></textarea></div>
+</main>
+<div class="statbar">
+  <span>显示 <b id="sShow">0</b> 行</span><span>共 <b id="sTotal">0</b> 行</span>
+  <span id="sDelim">分隔符：—</span><span class="sp"></span><span id="sMsg">就绪</span>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const K='csvdesk.';
+function load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function toast(m){const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1400)}
+
+let rows=[],header=[],curDelim=',',sortCol=-1,sortDir=1,filter='';
+
+/* RFC4180 解析器：处理引号、逗号、换行、双引号转义 */
+function parseCSV(text,delim){
+  const out=[],row=[];let field='',quoted=false,i=0;
+  if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
+  while(i<text.length){
+    const c=text[i];
+    if(quoted){
+      if(c==='"'){
+        if(text[i+1]==='"'){field+='"';i+=2;continue}
+        quoted=false;i++;continue;
+      }
+      field+=c;i++;continue;
+    }
+    if(c==='"'){quoted=true;i++;continue}
+    if(c===delim){row.push(field);field='';i++;continue}
+    if(c==='\r'||c==='\n'){
+      if(c==='\r'&&text[i+1]==='\n')i++;
+      row.push(field);out.push(row);row.length=0;field='';i++;continue;
+    }
+    field+=c;i++;
+  }
+  if(field!==''||row.length){row.push(field);out.push(row)}
+  return out.filter(r=>r.length>1||r[0]!=='');
+}
+function detect(text){
+  const first=text.split(/\r?\n/).find(x=>x.trim())||'';
+  const cands=[',',';','\t','|'];
+  let best=',',n=0;
+  cands.forEach(d=>{const c=first.split(d).length-1;if(c>n){n=c;best=d}});
+  return best;
+}
+function escapeCSV(v){const s=String(v==null?'':v);return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function build(){
+  const text=$('source').value;
+  if(!text.trim()){rows=[];header=[];$('tablewrap').innerHTML='<div class="empty">请先粘贴 CSV 或载入示例</div>';updateStats();return}
+  const d=$('delim').value==='auto'?detect(text):$('delim').value.replace('\\t','\t');
+  curDelim=d;
+  const parsed=parseCSV(text,d);
+  if($('hasHeader').checked&&parsed.length){header=parsed[0];rows=parsed.slice(1)}
+  else{const cols=parsed.length?Math.max(...parsed.map(r=>r.length)):0;header=Array.from({length:cols},(_,i)=>'列 '+(i+1));rows=parsed}
+  sortCol=-1;renderTable();renderJSON();updateStats();
+  $('sDelim').textContent='分隔符：'+(d==='\t'?'Tab':d);
+}
+function visible(){
+  let list=rows.map((r,i)=>({idx:i,cells:r}));
+  if(filter)list=list.filter(o=>o.cells.some(c=>String(c).toLowerCase().includes(filter.toLowerCase())));
+  if(sortCol>=0){
+    const col=sortCol;
+    list.sort((a,b)=>{
+      const x=a.cells[col]||'',y=b.cells[col]||'';
+      const xn=Number(x),yn=Number(y);
+      let r;
+      if(!isNaN(xn)&&!isNaN(yn)&&x.trim()!==''&&y.trim()!=='')r=xn-yn;
+      else r=String(x).localeCompare(String(y),'zh-CN',{numeric:true});
+      return r*sortDir;
+    });
+  }
+  return list;
+}
+function renderTable(){
+  const vis=visible();
+  if(!vis.length){$('tablewrap').innerHTML='<div class="empty">'+(rows.length?'没有匹配的行':'无数据')+'</div>';return}
+  const cols=Math.max(header.length,...vis.map(o=>o.cells.length));
+  let h='<table><thead><tr><th>#</th>';
+  for(let c=0;c<cols;c++){
+    const arrow=sortCol===c?(sortDir>0?' ▲':' ▼'):'';
+    h+='<th data-col="'+c+'">'+(header[c]||('列 '+(c+1)))+'<span class="arrow">'+arrow+'</span></th>';
+  }
+  h+='</tr></thead><tbody>';
+  vis.forEach(o=>{
+    h+='<tr><td>'+(o.idx+1)+'</td>';
+    for(let c=0;c<cols;c++)h+='<td>'+esc(o.cells[c]||'')+'</td>';
+    h+='</tr>';
+  });
+  $('tablewrap').innerHTML=h+'</tbody></table>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderJSON(){
+  const objs=rows.map(r=>{const o={};header.forEach((h,i)=>o[h||('列 '+(i+1))]=r[i]||'');return o});
+  $('jsonView').value=JSON.stringify(objs,null,2);
+}
+function updateStats(){
+  $('cRows').textContent=rows.length;$('cCols').textContent=header.length;
+  $('sShow').textContent=visible().length;$('sTotal').textContent=rows.length;
+}
+function currentCSV(){
+  const cols=Math.max(header.length,...rows.map(r=>r.length));
+  return [header].concat(rows).map(r=>{
+    const a=r.slice();while(a.length<cols)a.push('');
+    return a.map(escapeCSV).join(curDelim);
+  }).join('\r\n');
+}
+function copy(text,msg){
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(()=>toast(msg),()=>fallback(text,msg));
+  else fallback(text,msg);
+}
+function fallback(text,msg){
+  const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast(msg)}catch(e){toast('复制失败')}document.body.removeChild(ta);
+}
+
+$('tablewrap').addEventListener('click',e=>{
+  const th=e.target.closest('[data-col]');if(!th)return;
+  const c=Number(th.dataset.col);
+  if(sortCol===c)sortDir=-sortDir;else{sortCol=c;sortDir=1}
+  renderTable();
+});
+$('source').addEventListener('input',()=>{clearTimeout($('source')._t);$('source')._t=setTimeout(build,200)});
+['delim','hasHeader'].forEach(id=>$(id).addEventListener('change',build));
+let filterTimer=null;
+$('filterIn').addEventListener('input',()=>{clearTimeout(filterTimer);filterTimer=setTimeout(()=>{filter=$('filterIn').value.trim();renderTable();updateStats()},150)});
+$('filterBtn').onclick=()=>{filter=$('filterIn').value.trim();renderTable();updateStats();toast('已筛选')};
+$('clearFilter').onclick=()=>{$('filterIn').value='';filter='';renderTable();updateStats()};
+$('loadBtn').onclick=()=>{
+  $('source').value='姓名,部门,入职日期,薪资\n张三,技术部,2021-03-15,18000\n李四,市场部,2020-07-01,15000\n王五,技术部,2022-11-20,22000\n赵六,人事部,2019-05-10,13000\n小明,技术部,2023-01-08,19500';
+  build();toast('已载入示例');
+};
+$('fileBtn').onclick=()=>$('fileIn').click();
+$('fileIn').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{$('source').value=String(r.result);build();toast('已载入 '+f.name)};
+  r.readAsText(f,'UTF-8');e.target.value='';
+});
+$('jsonBtn').onclick=()=>copy($('jsonView').value,'已复制 JSON');
+$('csvBtn').onclick=()=>copy(currentCSV(),'已复制 CSV');
+$('downloadBtn').onclick=()=>{
+  const blob=new Blob(['\ufeff'+currentCSV()],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='csvdesk_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);toast('已下载 CSV');
+};
+document.querySelector('.views').addEventListener('click',e=>{
+  const b=e.target.closest('[data-view]');if(!b)return;
+  document.querySelectorAll('.views button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v'+b.dataset.view.charAt(0).toUpperCase()+b.dataset.view.slice(1)));
+});
+$('themeBtn').onclick=()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;save(K+'theme',n)};
+
+document.documentElement.dataset.theme=load(K+'theme','dark')==='light'?'light':'dark';
+$('source').value=load(K+'doc','');
+build();
+</script>
+</body>
+</html>

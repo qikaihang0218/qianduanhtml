@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>单位换算大全 · Unit Converter</title>
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76;--shadow:0 4px 18px rgba(0,0,0,.22)}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42;--shadow:0 4px 18px rgba(30,40,60,.1)}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:hidden;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;display:flex;flex-direction:column}
+  .mono,input,select{font-family:"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  .titlebar{display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;flex:none;background:var(--bg2);border-bottom:1px solid var(--line)}
+  .logo{width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  .chip{font-size:12px;color:var(--dim);padding:3px 10px;border:1px solid var(--line);border-radius:20px}.chip b{color:var(--fg);font-family:Consolas,monospace}
+  button,input,select{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  input{cursor:text}button:hover:not(:disabled){border-color:var(--accent)}button.primary{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}
+  html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}button.icon{padding:4px 9px;font-size:13px}
+  .tabs{display:flex;gap:2px;flex:none;padding:0 12px;background:var(--bg2);border-bottom:1px solid var(--line);overflow-x:auto}
+  .tabs button{border:0;border-radius:0;background:transparent;color:var(--dim);padding:9px 13px;font-size:12.5px;border-bottom:2px solid transparent;white-space:nowrap}
+  .tabs button:hover{color:var(--fg);background:var(--bg3)}.tabs button.on{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+  main{flex:1;min-height:0;overflow:auto;padding:16px 18px 40px}
+  .wrap{max-width:900px;margin:0 auto}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--accent)}
+  .conv{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+  .fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .fld label{font-size:11px;color:var(--dim)}
+  .fld input,.fld select{width:100%;height:36px;font-size:13px}
+  .fld.val input{font-size:17px;font-weight:600;text-align:right;width:180px}
+  .swap{align-self:center;width:34px;height:34px;flex:none;font-size:15px;padding:0}
+  .result{margin-top:14px;padding:12px 14px;background:var(--bg3);border-radius:7px;font-size:15px;line-height:1.9;word-break:break-all}
+  .result .big{font-family:Consolas,monospace;font-size:22px;color:var(--hit);font-weight:600}
+  .result .note{color:var(--dim);font-size:11.5px}
+  .table{width:100%;border-collapse:collapse;font-size:12px}
+  .table th,.table td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line)}
+  .table th{color:var(--dim);font-weight:500;font-size:11px}
+  .table td:last-child{text-align:right;font-family:Consolas,monospace}
+  .table tr:hover td{background:var(--bg3)}
+  .hint{color:var(--dim);font-size:11.5px;line-height:1.9}
+  .err{color:var(--err);font-size:12px;margin-top:8px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:640px){.fld.val input{width:100%}.swap{transform:rotate(90deg)}.titlebar .chip{display:none}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">⇄</div><h1>单位换算大全</h1><span class="sub">Unit Converter</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><span class="chip">12 类 · <b id="catCount">0</b> 种单位</span>
+  <button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="tabs" id="tabs"></div>
+<main><div class="wrap">
+  <div class="card">
+    <h3>换算</h3>
+    <div class="conv">
+      <div class="fld val"><label>数值</label><input id="val" type="text" value="1" spellcheck="false"></div>
+      <div class="fld"><label>从</label><select id="from"></select></div>
+      <button class="swap" id="swapBtn" title="交换单位">⇄</button>
+      <div class="fld"><label>到</label><select id="to"></select></div>
+      <button class="primary" id="copyBtn">复制结果</button>
+    </div>
+    <div class="result" id="result">—</div>
+    <div class="err" id="err"></div>
+  </div>
+  <div class="card">
+    <h3>本类全部单位</h3>
+    <table class="table"><thead><tr><th>单位</th><th>名称</th><th>换算为输入值</th></tr></thead><tbody id="table"></tbody></table>
+  </div>
+  <div class="card"><h3>说明</h3><div class="hint">
+    温度按线性公式换算（非比例）；数据存储同时提供二进制（KiB/MiB）与十进制（KB/MB）口径；进制转换支持 2/8/10/16 整数互转；角度支持度/弧度/梯度。<br>
+    所有计算在浏览器本地完成，零网络请求。
+  </div></div>
+</div></main>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const K_THEME='unitconv.theme.v1',K_CAT='unitconv.cat.v1';
+function load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+/* 每类: {key,name,units:[{id,name,f(输入值)=>基准值, inv(基准值)=>该单位值}]} */
+const CATS=[
+ {key:'len',name:'长度',units:[
+  {id:'mm',name:'毫米 mm',f:v=>v/1000,inv:b=>b*1000},
+  {id:'cm',name:'厘米 cm',f:v=>v/100,inv:b=>b*100},
+  {id:'m',name:'米 m',f:v=>v,inv:b=>b},
+  {id:'km',name:'千米 km',f:v=>v*1000,inv:b=>b/1000},
+  {id:'in',name:'英寸 in',f:v=>v*0.0254,inv:b=>b/0.0254},
+  {id:'ft',name:'英尺 ft',f:v=>v*0.3048,inv:b=>b/0.3048},
+  {id:'yd',name:'码 yd',f:v=>v*0.9144,inv:b=>b/0.9144},
+  {id:'mi',name:'英里 mi',f:v=>v*1609.344,inv:b=>b/1609.344},
+  {id:'nmi',name:'海里 nmi',f:v=>v*1852,inv:b=>b/1852},
+  {id:'ly',name:'光年 ly',f:v=>v*9.4607304725808e15,inv:b=>b/9.4607304725808e15}
+ ]},
+ {key:'area',name:'面积',units:[
+  {id:'mm2',name:'平方毫米',f:v=>v/1e6,inv:b=>b*1e6},{id:'cm2',name:'平方厘米',f:v=>v/1e4,inv:b=>b*1e4},
+  {id:'m2',name:'平方米',f:v=>v,inv:b=>b},{id:'km2',name:'平方千米',f:v=>v*1e6,inv:b=>b/1e6},
+  {id:'ha',name:'公顷 ha',f:v=>v*1e4,inv:b=>b/1e4},{id:'mu',name:'亩',f:v=>v*666.6666666667,inv:b=>b/666.6666666667},
+  {id:'ft2',name:'平方英尺',f:v=>v*0.09290304,inv:b=>b/0.09290304},{id:'acre',name:'英亩',f:v=>v*4046.8564224,inv:b=>b/4046.8564224}
+ ]},
+ {key:'vol',name:'体积',units:[
+  {id:'ml',name:'毫升 mL',f:v=>v/1000,inv:b=>b*1000},{id:'cm3',name:'立方厘米',f:v=>v/1000,inv:b=>b*1000},
+  {id:'l',name:'升 L',f:v=>v,inv:b=>b},{id:'m3',name:'立方米',f:v=>v*1000,inv:b=>b/1000},
+  {id:'tsp',name:'茶匙 tsp',f:v=>v*0.00492892159375,inv:b=>b/0.00492892159375},
+  {id:'tbsp',name:'汤匙 tbsp',f:v=>v*0.01478676478125,inv:b=>b/0.01478676478125},
+  {id:'cup',name:'杯 cup',f:v=>v*0.2365882365,inv:b=>b/0.2365882365},
+  {id:'gal',name:'加仑(美) gal',f:v=>v*3.785411784,inv:b=>b/3.785411784}
+ ]},
+ {key:'mass',name:'质量',units:[
+  {id:'mg',name:'毫克 mg',f:v=>v/1e6,inv:b=>b*1e6},{id:'g',name:'克 g',f:v=>v/1000,inv:b=>b*1000},
+  {id:'kg',name:'千克 kg',f:v=>v,inv:b=>b},{id:'t',name:'吨 t',f:v=>v*1000,inv:b=>b/1000},
+  {id:'jin',name:'斤',f:v=>v*0.5,inv:b=>b/0.5},{id:'oz',name:'盎司 oz',f:v=>v*0.028349523125,inv:b=>b/0.028349523125},
+  {id:'lb',name:'磅 lb',f:v=>v*0.45359237,inv:b=>b/0.45359237},{id:'st',name:'英石 st',f:v=>v*6.35029318,inv:b=>b/6.35029318}
+ ]},
+ {key:'temp',name:'温度',units:[
+  {id:'c',name:'摄氏度 °C',f:v=>v,inv:b=>b},{id:'f',name:'华氏度 °F',f:v=>(v-32)*5/9,inv:b=>b*9/5+32},
+  {id:'k',name:'开尔文 K',f:v=>v-273.15,inv:b=>b+273.15},{id:'r',name:'兰氏度 °R',f:v=>(v-491.67)*5/9,inv:b=>b*9/5+491.67},
+  {id:'re',name:'列氏度 °Ré',f:v=>v*1.25,inv:b=>b/1.25}
+ ]},
+ {key:'time',name:'时间',units:[
+  {id:'ms',name:'毫秒',f:v=>v/1000,inv:b=>b*1000},{id:'s',name:'秒',f:v=>v,inv:b=>b},
+  {id:'min',name:'分钟',f:v=>v*60,inv:b=>b/60},{id:'h',name:'小时',f:v=>v*3600,inv:b=>b/3600},
+  {id:'d',name:'天',f:v=>v*86400,inv:b=>b/86400},{id:'wk',name:'周',f:v=>v*604800,inv:b=>b/604800},
+  {id:'mo',name:'月(30天)',f:v=>v*2592000,inv:b=>b/2592000},{id:'y',name:'年(365天)',f:v=>v*31536000,inv:b=>b/31536000}
+ ]},
+ {key:'data',name:'数据',units:[
+  {id:'b',name:'位 bit',f:v=>v/8,inv:b=>b*8},{id:'B',name:'字节 B',f:v=>v,inv:b=>b},
+  {id:'KB',name:'千字节 KB(10³)',f:v=>v*1000,inv:b=>b/1000},{id:'MB',name:'兆字节 MB(10⁶)',f:v=>v*1e6,inv:b=>b/1e6},
+  {id:'GB',name:'吉字节 GB(10⁹)',f:v=>v*1e9,inv:b=>b/1e9},{id:'TB',name:'太字节 TB(10¹²)',f:v=>v*1e12,inv:b=>b/1e12},
+  {id:'KiB',name:'KiB(2¹⁰)',f:v=>v*1024,inv:b=>b/1024},{id:'MiB',name:'MiB(2²⁰)',f:v=>v*1048576,inv:b=>b/1048576},
+  {id:'GiB',name:'GiB(2³⁰)',f:v=>v*1073741824,inv:b=>b/1073741824}
+ ]},
+ {key:'speed',name:'速度',units:[
+  {id:'ms',name:'米/秒',f:v=>v,inv:b=>b},{id:'kmh',name:'千米/时',f:v=>v/3.6,inv:b=>b*3.6},
+  {id:'mph',name:'英里/时',f:v=>v*0.44704,inv:b=>b/0.44704},{id:'knot',name:'节',f:v=>v*0.514444,inv:b=>b/0.514444},
+  {id:'fps',name:'英尺/秒',f:v=>v*0.3048,inv:b=>b/0.3048},{id:'mach',name:'马赫(海平面)',f:v=>v*340.3,inv:b=>b/340.3}
+ ]},
+ {key:'angle',name:'角度',units:[
+  {id:'deg',name:'度 °',f:v=>v,inv:b=>b},{id:'rad',name:'弧度 rad',f:v=>v*180/Math.PI,inv:b=>b*Math.PI/180},
+  {id:'grad',name:'梯度 gon',f:v=>v*0.9,inv:b=>b/0.9},{id:'arcmin',name:'角分 ′',f:v=>v/60,inv:b=>b*60},
+  {id:'arcsec',name:'角秒 ″',f:v=>v/3600,inv:b=>b*3600}
+ ]},
+ {key:'press',name:'压强',units:[
+  {id:'pa',name:'帕 Pa',f:v=>v,inv:b=>b},{id:'kpa',name:'千帕 kPa',f:v=>v*1000,inv:b=>b/1000},
+  {id:'mpa',name:'兆帕 MPa',f:v=>v*1e6,inv:b=>b/1e6},{id:'bar',name:'巴 bar',f:v=>v*1e5,inv:b=>b*1e5},
+  {id:'atm',name:'标准大气压 atm',f:v=>v*101325,inv:b=>b/101325},{id:'mmhg',name:'毫米汞柱 mmHg',f:v=>v*133.322,inv:b=>b/133.322},
+  {id:'psi',name:'磅/平方英寸 psi',f:v=>v*6894.757,inv:b=>b/6894.757}
+ ]},
+ {key:'energy',name:'能量',units:[
+  {id:'j',name:'焦耳 J',f:v=>v,inv:b=>b},{id:'kj',name:'千焦 kJ',f:v=>v*1000,inv:b=>b/1000},
+  {id:'cal',name:'卡 cal',f:v=>v*4.184,inv:b=>b/4.184},{id:'kcal',name:'千卡 kcal',f:v=>v*4184,inv:b=>b/4184},
+  {id:'wh',name:'瓦时 Wh',f:v=>v*3600,inv:b=>b/3600},{id:'kwh',name:'千瓦时 kWh',f:v=>v*3.6e6,inv:b=>b/3.6e6},
+  {id:'ev',name:'电子伏 eV',f:v=>v*1.602176634e-19,inv:b=>b/1.602176634e-19},
+  {id:'btu',name:'英热单位 BTU',f:v=>v*1055.056,inv:b=>b/1055.056}
+ ]},
+ {key:'radix',name:'进制',units:[
+  {id:'2',name:'二进制 (2)',f:v=>v,inv:b=>b},{id:'8',name:'八进制 (8)',f:v=>v,inv:b=>b},
+  {id:'10',name:'十进制 (10)',f:v=>v,inv:b=>b},{id:'16',name:'十六进制 (16)',f:v=>v,inv:b=>b}
+ ]}
+];
+
+let cur=CATS.find(c=>c.key===load(K_CAT,'len'))||CATS[0];
+let lastResult='';
+function fmt(n){
+  if(!isFinite(n))return '∞';
+  if(n===0)return '0';
+  const a=Math.abs(n);
+  if(a>=1e15||a<1e-9)return n.toExponential(8).replace(/\.?0+e/,'e');
+  return Number(n.toPrecision(12)).toString();
+}
+function unit(c,id){return c.units.find(u=>u.id===id)}
+function toast(m){const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1400)}
+
+function buildTabs(){
+  $('tabs').innerHTML=CATS.map(c=>'<button data-cat="'+c.key+'"'+(c.key===cur.key?' class="on"':'')+'>'+c.name+'</button>').join('')+'<span class="sp"></span>';
+  $('catCount').textContent=CATS.reduce((n,c)=>n+c.units.length,0);
+}
+function fillSelects(){
+  const opts=cur.units.map(u=>'<option value="'+u.id+'">'+u.name+'</option>').join('');
+  $('from').innerHTML=opts;$('to').innerHTML=opts;
+  if(unit(cur,'m')){$('from').value='m';$('to').value='ft'}
+  else if(unit(cur,'c')){$('from').value='c';$('to').value='f'}
+  else if(unit(cur,'B')){$('from').value='GiB';$('to').value='GB'}
+  else if(unit(cur,'10')){$('from').value='10';$('to').value='2'}
+  else{$('from').value=cur.units[0].id;$('to').value=cur.units[Math.min(1,cur.units.length-1)].id}
+}
+function compute(){
+  const raw=$('val').value.trim();
+  $('err').textContent='';
+  if(raw===''){$('result').textContent='—';lastResult='';return}
+  const v=Number(raw);
+  if(isNaN(v)){$('result').textContent='—';$('err').textContent='请输入有效数字';lastResult='';return}
+  if(cur.key==='radix'){
+    if(!Number.isInteger(v)||v<0){$('err').textContent='进制转换仅支持非负整数';lastResult='';return}
+    const f=unit(cur,$('from').value).id,t=unit(cur,$('to').value).id;
+    const s=v.toString(parseInt(f,10)).toUpperCase();
+    const out=t==='10'?String(parseInt(s,parseInt(f,10))):parseInt(s,parseInt(f,10)).toString(parseInt(t,10)).toUpperCase();
+    lastResult=out;
+    $('result').innerHTML='<span class="big">'+out+'</span><br><span class="note">'+v+' ('+f+' 进制) → '+out+' ('+t+' 进制)</span>';
+    return;
+  }
+  const fu=unit(cur,$('from').value),tu=unit(cur,$('to').value);
+  const base=fu.f(v),out=tu.inv(base);
+  lastResult=fmt(out);
+  $('result').innerHTML='<span class="big">'+fmt(out)+' '+tu.id+'</span><br><span class="note">'+fmt(v)+' '+fu.id+' = '+fmt(out)+' '+tu.name+' · 基准 '+fmt(base)+'</span>';
+}
+function buildTable(){
+  const raw=$('val').value.trim(),v=Number(raw);
+  const ok=raw!==''&&!isNaN(v)&&(cur.key!=='radix'||(Number.isInteger(v)&&v>=0));
+  const fu=unit(cur,$('from').value);
+  $('table').innerHTML=cur.units.map(u=>{
+    let val='—';
+    if(ok){
+      if(cur.key==='radix')val=v.toString(parseInt(fu.id,10)).toUpperCase()!==undefined?(parseInt(v.toString(parseInt(fu.id,10)),parseInt(fu.id,10)).toString(parseInt(u.id,10)).toUpperCase()):'—';
+      else val=fmt(u.inv(fu.f(v)));
+    }
+    return '<tr'+(u.id===fu.id?' style="color:var(--accent)"':'')+'><td>'+u.id+'</td><td>'+u.name+'</td><td>'+val+'</td></tr>';
+  }).join('');
+}
+function refresh(){compute();buildTable()}
+
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-cat]');if(!b)return;
+  cur=CATS.find(c=>c.key===b.dataset.cat)||CATS[0];
+  save(K_CAT,cur.key);buildTabs();fillSelects();refresh();
+});
+['val','from','to'].forEach(id=>$(id).addEventListener('input',refresh));
+$('from').addEventListener('change',refresh);$('to').addEventListener('change',refresh);
+$('swapBtn').onclick=()=>{const a=$('from').value;$('from').value=$('to').value;$('to').value=a;refresh()};
+$('copyBtn').onclick=()=>{
+  if(!lastResult){toast('没有可复制的结果');return}
+  const text=$('val').value+' '+unit(cur,$('from').value).id+' = '+lastResult+' '+unit(cur,$('to').value).id;
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(()=>toast('已复制'),()=>toast('复制失败'));
+  else{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('已复制')}catch(e){toast('复制失败')}document.body.removeChild(ta)}
+};
+$('themeBtn').onclick=()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;save(K_THEME,n)};
+
+document.documentElement.dataset.theme=load(K_THEME,'dark')==='light'?'light':'dark';
+buildTabs();fillSelects();refresh();
+</script>
+</body>
+</html>

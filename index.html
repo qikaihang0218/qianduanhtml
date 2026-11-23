@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>前端工具集 · HTML Tools</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234c8dff'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E2%89%A1%3C/text%3E%3C/svg%3E">
+<meta name="description" content="25 个纯前端单文件 HTML 工具：格式化、编码、正则、文本、数据、设计、时间、学习等，全部在浏览器本地运行。">
+<style>
+  :root{
+    --bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;
+    --fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;
+    --ok:#57c26b;--shadow:0 8px 24px rgba(0,0,0,.24);
+  }
+  html[data-theme="light"]{
+    --bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;
+    --fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;
+    --ok:#2e9b48;--shadow:0 8px 24px rgba(30,50,80,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:var(--bg);color:var(--fg);font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  a{color:inherit;text-decoration:none}
+  button,input{font-family:inherit}
+
+  /* ---------- 顶栏 ---------- */
+  header{
+    position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:11px;
+    height:52px;padding:0 18px;background:var(--bg2);border-bottom:1px solid var(--line);
+  }
+  .logo{
+    width:28px;height:28px;flex:none;border-radius:7px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-weight:700;font-size:14px;
+  }
+  header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px}
+  header .sub{color:var(--dim);font-size:12px}
+  .sp{flex:1}
+  .stat{color:var(--dim);font-size:12px}
+  .stat b{color:var(--fg);font-family:Consolas,monospace}
+  .icon{
+    border:1px solid var(--line);background:var(--bg3);color:var(--fg);border-radius:6px;
+    padding:5px 10px;font-size:13px;cursor:pointer;line-height:1.2;
+  }
+  .icon:hover{border-color:var(--accent)}
+
+  /* ---------- 主体 ---------- */
+  .wrap{max-width:1240px;margin:0 auto;padding:26px 20px 60px}
+  .hero{margin-bottom:20px}
+  .hero h2{font-size:22px;margin:0 0 6px;font-weight:650}
+  .hero p{margin:0;color:var(--dim);font-size:12.5px}
+  .hero p b{color:var(--ok);font-weight:500}
+
+  .searchbox{
+    display:flex;align-items:center;gap:9px;margin:18px 0 12px;
+    background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:0 13px;
+  }
+  .searchbox:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,141,255,.14)}
+  .searchbox .ico{color:var(--dim);font-size:17px}
+  .searchbox input{
+    flex:1;background:transparent;border:0;outline:0;color:var(--fg);
+    padding:12px 0;font-size:13.5px;
+  }
+  .searchbox input::placeholder{color:var(--dim)}
+  .searchbox kbd{
+    color:var(--dim);border:1px solid var(--line);border-radius:4px;
+    padding:1px 5px;font-size:10px;font-family:Consolas,monospace;
+  }
+
+  .filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+  .chip{
+    border:1px solid var(--line);background:var(--bg2);color:var(--dim);
+    border-radius:20px;padding:5px 12px;font-size:11.5px;cursor:pointer;white-space:nowrap;
+  }
+  .chip:hover{border-color:var(--accent);color:var(--fg)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(274px,1fr));gap:11px}
+  .card{
+    position:relative;background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+    padding:14px 15px 13px;display:flex;flex-direction:column;gap:8px;min-height:146px;
+    transition:border-color .15s,transform .15s,box-shadow .15s;
+  }
+  .card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--shadow)}
+  .card .top{display:flex;align-items:center;gap:9px}
+  .card .tile{
+    width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;
+    font-size:13px;font-weight:700;color:#fff;letter-spacing:-.5px;
+  }
+  .card h3{font-size:13.5px;margin:0;font-weight:600;flex:1;line-height:1.35}
+  .card .fav{
+    border:0;background:transparent;color:var(--dim);cursor:pointer;
+    font-size:16px;padding:0 2px;line-height:1;
+  }
+  .card .fav.on{color:var(--hit)}
+  .card .desc{color:var(--dim);font-size:11.5px;line-height:1.65;flex:1}
+  .card .foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .card .tag{
+    font-size:10px;color:var(--dim);border:1px solid var(--line);
+    border-radius:4px;padding:1px 6px;
+  }
+  .card .tag.net{color:var(--hit);border-color:rgba(255,200,97,.4)}
+  .card .recent{color:var(--ok);font-size:10px}
+  .card .open{
+    margin-left:auto;border:1px solid var(--line);background:var(--bg3);color:var(--fg);
+    border-radius:5px;padding:4px 9px;font-size:11px;cursor:pointer;
+  }
+  .card:hover .open{border-color:var(--accent);color:var(--accent)}
+
+  .empty{grid-column:1/-1;text-align:center;color:var(--dim);padding:70px 20px;font-size:13px}
+  .empty b{color:var(--fg)}
+
+  footer{
+    border-top:1px solid var(--line);padding:18px 20px 30px;text-align:center;
+    color:var(--dim);font-size:11.5px;line-height:2;
+  }
+  footer b{color:var(--fg)}
+  .toast{
+    position:fixed;bottom:26px;left:50%;transform:translate(-50%,12px);
+    background:var(--bg3);border:1px solid var(--accent);color:var(--fg);
+    border-radius:7px;padding:8px 16px;font-size:12px;opacity:0;pointer-events:none;
+    transition:.18s;z-index:30;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  @media(max-width:640px){
+    header{padding:0 12px}header .sub,.stat{display:none}
+    .wrap{padding:18px 12px 40px}
+    .hero h2{font-size:19px}
+    .grid{grid-template-columns:1fr}
+    .searchbox kbd{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">≡</div>
+  <h1>前端工具集</h1>
+  <span class="sub">HTML Tools · 本地运行</span>
+  <span class="sp"></span>
+  <span class="stat"><b id="total">0</b> 个工具</span>
+  <button class="icon" id="themeBtn" title="切换亮/暗主题">◐</button>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h2>所有工具，一处直达</h2>
+    <p>纯前端单文件，数据只在浏览器本地处理。<b>零依赖 · 零上传</b>（个别特效工具会联网获取天气，已在卡片标注）。</p>
+  </div>
+
+  <div class="searchbox">
+    <span class="ico">⌕</span>
+    <input id="q" type="search" placeholder="搜索工具名称、功能或关键词…" autocomplete="off">
+    <kbd>/ 聚焦</kbd><kbd>Esc 清空</kbd>
+  </div>
+
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<footer>
+  <b>前端工具集</b> · 25 个单文件 HTML 工具<br>
+  所有工具均可离线使用（动态离子选择器需要联网获取天气与定位）· 收藏与使用记录仅保存在本机浏览器
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 工具数据 ============ */
+const TOOLS = [
+  // 开发工具
+  {n:'全能格式化工具箱',f:'全能格式化工具箱.html',c:'开发工具',i:'{}',col:'#4c8dff',d:'JSON / XML / HTML / CSS / SQL / URL / Base64 / 日志 8 种格式化与校验，递归展开嵌套 JSON 字符串',t:['格式化','校验','JSON']},
+  {n:'正则测试台',f:'正则测试台.html',c:'开发工具',i:'.*',col:'#4c8dff',d:'实时高亮命中、捕获组位置与内容、替换预览，8 种标志开关 + 27 条常用正则速查，Worker 防回溯卡死',t:['正则','Worker']},
+  {n:'文件对比',f:'文件对比.html',c:'开发工具',i:'≠',col:'#4c8dff',d:'两份文本的行级 + 词级差异，并排 / 统一 / 内联三种视图，6 种忽略规则，可导出 unified diff',t:['Diff','对比']},
+  {n:'编码转换台',f:'编码转换台.html',c:'开发工具',i:'⇄',col:'#4c8dff',d:'Base64 / URL / Hex / \\uXXXX / HTML 实体双向转换，MD5 与 SHA 系列摘要，HMAC 与 JWT 验签，乱码多编码解码',t:['编码','哈希','JWT']},
+  {n:'快捷指令速查卡',f:'快捷指令速查卡.html',c:'开发工具',i:'⌨',col:'#4c8dff',d:'16 组 500+ 条快捷键：系统 / IDE / 编辑器 / 浏览器 / 终端，支持搜索、筛选、收藏、自定义与整组操作',t:['快捷键','IDEA','Vim'],new:1},
+  {n:'文本行处理工坊',f:'文本行处理工坊.html',c:'文本工具',i:'≡',col:'#9b7bff',d:'28 种行操作：去重 / 排序 / 变换 / 过滤 / 分割合并，100 步撤销、实时统计、拖入文件',t:['文本','去重','排序'],new:1},
+  {n:'CSV 数据工作台',f:'CSV数据工作台.html',c:'数据工具',i:'▦',col:'#57c26b',d:'RFC4180 解析器（引号内逗号 / 换行），点表头排序、全列筛选、JSON 互转与导出',t:['CSV','数据','JSON'],new:1},
+
+  // 设计辅助
+  {n:'DeepSeek 颜色选择器',f:'DeepSeek-颜色选择器HTML代码.html',c:'设计辅助',i:'◐',col:'#f27bb5',d:'颜色与渐变选择器：自定义色标、实时预览与一键复制 CSS',t:['颜色','渐变']},
+  {n:'配色可访问性检查台',f:'配色可访问性检查台.html',c:'设计辅助',i:'◑',col:'#f27bb5',d:'WCAG 对比度评分与 AA / AAA 判定，5 种 HSL 配色方案，红绿蓝色盲模拟与 12 组预设',t:['WCAG','对比度','色盲'],new:1},
+  {n:'字体排版预览台',f:'字体排版预览台.html',c:'设计辅助',i:'Aa',col:'#f27bb5',d:'19 种字体 Stack，字号 / 行距 / 字重 / 字间距调节，中英代码三样例，CSS 一键复制',t:['字体','排版','CSS'],new:1},
+  {n:'单位换算大全',f:'单位换算大全.html',c:'实用工具',i:'⇄',col:'#ffc861',d:'12 类约 80 种单位：长度 / 面积 / 温度 / 数据 / 进制等，温度线性公式、KiB 双口径与全单位对照表',t:['换算','单位'],new:1},
+
+  // 特效与安全
+  {n:'离子选择器',f:'离子选择器.html',c:'特效工作台',i:'✦',col:'#ff7b72',d:'Neon Particle Studio Pro：多风格粒子特效，实时调参、文字 / 图片粒子化、场景导入导出',t:['粒子','特效']},
+  {n:'动态离子选择器',f:'动态离子选择器.html',c:'特效工作台',i:'❄',col:'#ff7b72',d:'21 种可交互粒子效果（含四季主题）、实时时钟与天气、手势交互、预设管理与独立 HTML 导出',t:['粒子','天气'],net:1},
+  {n:'数字签名',f:'数字签名.html',c:'安全工具',i:'✎',col:'#ffb84d',d:'RSA 加密数字签名（生成 / 签名 / 验签）＋手写签名画板，可导出可复用工具类 DigitalSignature.js',t:['RSA','签名']},
+
+  // 生活与学习
+  {n:'乘法口诀',f:'乘法口诀.html',c:'学习工具',i:'×',col:'#4ec9b0',d:'大九九乘法口诀 1×1 至 19×19 共 190 句，横竖排切换、字号调节、朗读高亮跟读、节拍音与存图',t:['口诀','朗读']},
+  {n:'大成法口诀',f:'大成法口诀.html',c:'学习工具',i:'氣',col:'#4ec9b0',d:'意拳七步修习口诀静态诵读页：竖排右起、逐句朗读、木鱼 / 古琴背景音、竖排书法风存图',t:['诵读','竖排']},
+  {n:'汉字转拼音',f:'汉字转拼音/汉字转拼音.html',c:'语言工具',i:'拼',col:'#a8d275',d:'词组优先消歧多音字，四种音调样式、四种注音视图，点击改读，可复制 Ruby 与导出 txt',t:['拼音','中文']},
+  {n:'世界时钟与会议协调',f:'世界时钟与会议协调.html',c:'时间工具',i:'🌐',col:'#ffc861',d:'23 城市实时时钟（Intl 时区含夏令时）、会议时间换算、跨时区共同工作时段检测',t:['时区','会议'],new:1},
+  {n:'时间计算台',f:'时间计算台.html',c:'时间工具',i:'◷',col:'#ffc861',d:'番茄钟 + 自定义倒计时 + 时间差（含工作日）+ 日期加减推算，基于时间戳精确计时',t:['番茄钟','倒计时']},
+
+  // 阅读与媒体
+  {n:'阅读器',f:'阅读器.html',c:'阅读工具',i:'▤',col:'#d68cff',d:'纯前端解析 EPUB / MOBI / TXT，IndexedDB 书架、目录跳转、滚动 / 翻页、自动翻页、朗读跟读与四种主题',t:['EPUB','阅读']},
+  {n:'音乐播放器',f:'音乐播放器.html',c:'音乐播放',i:'♫',col:'#d68cff',d:'本地 FLAC / WAV / AIFF / ALAC 解析与播放，波形进度、实时频谱、10 段均衡器、LRC 歌词与封面元数据',t:['音乐','FLAC']},
+  {n:'图片压缩台',f:'图片压缩台.html',c:'图片工具',i:'▧',col:'#62d0e8',d:'批量压缩与 JPEG / PNG / WebP 互转，锁定目标体积自动搜索质量，透明图识别填底，结果打成 ZIP',t:['图片','压缩']},
+
+  // 写作与导航
+  {n:'Markdown 双栏编辑器',f:'Markdown双栏编辑器.html',c:'写作工具',i:'M↓',col:'#e8a0bf',d:'左写右预览实时渲染，大纲导航 + 标题自动编号 + 字数统计，可导出 md / 独立 html / PDF',t:['Markdown','写作']},
+  {n:'高级二维码工坊',f:'千问代码_专属二维码工坊.html',c:'生成器',i:'▣',col:'#e8a0bf',d:'自定义样式与参数生成二维码，支持前景 / 背景色、纠错级别与尺寸调整',t:['二维码','生成']},
+  {n:'储物间导航',f:'储物间导航.html',c:'导航页',i:'⌂',col:'#8b93a1',d:'森系储物间导航：个人收藏与常用链接聚合入口',t:['导航','收藏']}
+];
+
+const CATS = ['全部','常用','最近使用','开发工具','文本工具','数据工具','设计辅助','实用工具','特效工作台','安全工具','学习工具','语言工具','时间工具','阅读工具','音乐播放','图片工具','写作工具','生成器','导航页'];
+
+/* ============ 状态 ============ */
+const K_FAV = 'toolhub.favs.v1', K_RECENT = 'toolhub.recent.v1', K_THEME = 'toolhub.theme.v1';
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+let favs = new Set(load(K_FAV, []));
+let recent = load(K_RECENT, []);
+let cat = '全部', query = '';
+
+if (load(K_THEME, 'dark') === 'light') document.documentElement.dataset.theme = 'light';
+
+/* ============ 渲染 ============ */
+const $grid = document.getElementById('grid');
+const $filters = document.getElementById('filters');
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function hl(s, q) {
+  const raw = esc(s);
+  if (!q) return raw;
+  const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+  return raw.replace(re, '<mark style="background:var(--hit);color:var(--bg);border-radius:2px">$1</mark>');
+}
+function renderFilters() {
+  $filters.innerHTML = CATS.map(c => {
+    const color = TOOLS.find(t => t.c === c);
+    return '<button class="chip' + (cat === c ? ' on' : '') + '" data-cat="' + esc(c) + '">' +
+      (color ? '<i style="background:' + color.col + '"></i>' : '') + esc(c) + '</button>';
+  }).join('');
+}
+function render() {
+  document.getElementById('total').textContent = TOOLS.length;
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  let list = TOOLS.filter(t => {
+    if (cat === '常用' && !favs.has(t.f)) return false;
+    if (cat === '最近使用' && !recent.includes(t.f)) return false;
+    if (!CATS.includes(cat) && t.c !== cat) return false;
+    if (!terms.length) return true;
+    const hay = (t.n + ' ' + t.d + ' ' + t.c + ' ' + t.t.join(' ') + ' ' + t.f).toLowerCase();
+    return terms.every(x => hay.includes(x));
+  });
+  if (cat === '全部' && !terms.length) {
+    list = list.slice().sort((a, b) => {
+      const fa = favs.has(a.f) ? 1 : 0, fb = favs.has(b.f) ? 1 : 0;
+      if (fa !== fb) return fb - fa;
+      const ra = recent.indexOf(a.f), rb = recent.indexOf(b.f);
+      if (ra >= 0 || rb >= 0) return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb);
+      return 0;
+    });
+  } else if (cat === '最近使用') {
+    list = list.slice().sort((a, b) => recent.indexOf(a.f) - recent.indexOf(b.f));
+  }
+  if (!list.length) {
+    $grid.innerHTML = '<div class="empty">没有匹配的工具<br><b>换个关键词</b>，或清除筛选条件</div>';
+    return;
+  }
+  $grid.innerHTML = list.map(t => {
+    const isFav = favs.has(t.f);
+    const ri = recent.indexOf(t.f);
+    return '<article class="card" data-file="' + esc(t.f) + '">' +
+      '<div class="top"><div class="tile" style="background:' + t.col + '">' + esc(t.i) + '</div>' +
+      '<h3>' + hl(t.n, query) + '</h3>' +
+      '<button class="fav' + (isFav ? ' on' : '') + '" data-fav="' + esc(t.f) + '" title="' + (isFav ? '取消收藏' : '收藏常用') + '">' + (isFav ? '★' : '☆') + '</button></div>' +
+      '<div class="desc">' + hl(t.d, query) + '</div>' +
+      '<div class="foot">' +
+        '<span class="tag">' + esc(t.c) + '</span>' +
+        t.t.map(x => '<span class="tag">' + esc(x) + '</span>').join('') +
+        (t.new ? '<span class="tag" style="color:var(--accent);border-color:var(--accent)">NEW</span>' : '') +
+        (t.net ? '<span class="tag net">需联网</span>' : '') +
+        (ri >= 0 ? '<span class="recent">最近使用</span>' : '') +
+        '<a class="open" href="' + esc(t.f) + '" target="_blank" rel="noopener">打开 ↗</a>' +
+      '</div></article>';
+  }).join('');
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1400);
+}
+
+/* ============ 事件 ============ */
+$filters.addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]'); if (!b) return;
+  cat = b.dataset.cat; renderFilters(); render();
+});
+$grid.addEventListener('click', e => {
+  const f = e.target.closest('[data-fav]'); if (!f) return;
+  e.preventDefault();
+  const file = f.dataset.fav;
+  favs.has(file) ? favs.delete(file) : favs.add(file);
+  save(K_FAV, [...favs]);
+  toast(favs.has(file) ? '已加入常用' : '已取消常用');
+  render();
+});
+$grid.addEventListener('mousedown', e => {
+  const a = e.target.closest('.open'); if (!a) return;
+  const file = a.closest('.card').dataset.file;
+  recent = [file].concat(recent.filter(x => x !== file)).slice(0, 8);
+  save(K_RECENT, recent);
+});
+let timer = null;
+document.getElementById('q').addEventListener('input', e => {
+  clearTimeout(timer);
+  const v = e.target.value.trim();
+  timer = setTimeout(() => { query = v; render(); }, 100);
+});
+document.addEventListener('keydown', e => {
+  const q = document.getElementById('q');
+  if (e.key === '/' && document.activeElement !== q) { e.preventDefault(); q.focus(); return; }
+  if (e.key === 'Escape') {
+    if (document.activeElement === q && q.value) { q.value = ''; query = ''; render(); }
+    else if (cat !== '全部') { cat = '全部'; renderFilters(); render(); }
+  }
+});
+document.getElementById('themeBtn').onclick = () => {
+  const light = document.documentElement.dataset.theme === 'light';
+  document.documentElement.dataset.theme = light ? 'dark' : 'light';
+  save(K_THEME, light ? 'dark' : 'light');
+};
+
+renderFilters();
+render();
+</script>
+</body>
+</html>

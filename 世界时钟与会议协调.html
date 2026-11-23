@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界时钟与会议协调 · World Clock</title>
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:auto;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .mono,input,select{font-family:"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  .titlebar{display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  .chip{font-size:12px;color:var(--dim);padding:3px 10px;border:1px solid var(--line);border-radius:20px}.chip b{color:var(--fg);font-family:Consolas,monospace}
+  button,input,select{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  input{cursor:text}button:hover{border-color:var(--accent)}button.primary{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}
+  html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}button.icon{padding:4px 9px;font-size:13px}
+  .wrap{max-width:1160px;margin:0 auto;padding:16px 18px 50px}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--accent)}
+  .clocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  .clock{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--bg3);position:relative}
+  .clock .city{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .clock .city small{color:var(--dim);font-weight:400;font-size:10.5px}
+  .clock .time{font-family:Consolas,monospace;font-size:30px;font-weight:300;letter-spacing:1px;margin:4px 0 2px;line-height:1.15}
+  .clock .date{color:var(--dim);font-size:11px}
+  .clock .diff{position:absolute;right:12px;top:12px;font-size:10.5px;color:var(--hit)}
+  .clock .del{position:absolute;right:10px;bottom:9px;border:0;background:transparent;color:var(--dim);cursor:pointer;font-size:13px;padding:1px 5px}
+  .clock .del:hover{color:var(--err)}
+  .clock.night .time{color:#8b93a1}.clock.work .time{color:var(--ok)}
+  .addrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .addrow select{flex:1;min-width:180px}
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .bar input[type=time],.bar input[type=date]{font-family:Consolas,monospace}
+  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:12px}
+  .slot{border:1px solid var(--line);border-radius:7px;padding:9px 11px;background:var(--bg3)}
+  .slot .n{font-weight:600;font-size:12px}.slot .t{font-family:Consolas,monospace;font-size:14px;color:var(--hit);margin-top:3px}
+  .slot .d{color:var(--dim);font-size:10.5px}.slot.good{border-color:var(--ok)}.slot.bad{opacity:.55}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:500;font-size:11px}
+  td:last-child{text-align:right;font-family:Consolas,monospace}
+  .hint{color:var(--dim);font-size:11.5px;line-height:1.9}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:640px){
+    .titlebar .sub,.titlebar .chip{display:none}
+    .wrap{padding:12px 10px 40px}
+    .card{padding:13px 12px}
+    .clocks{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+    .slots{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+    table{display:block;overflow-x:auto;white-space:nowrap}
+  }
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">🌐</div><h1>世界时钟与会议协调</h1><span class="sub">World Clock</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><span class="chip">本地 <b id="localTz">—</b></span>
+  <button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="wrap">
+  <div class="card">
+    <h3>世界时钟</h3>
+    <div class="hint" id="nowLine">—</div>
+    <div class="clocks" id="clocks" style="margin-top:12px"></div>
+    <div class="addrow">
+      <select id="citySel"></select>
+      <button class="primary" id="addBtn">+ 添加城市</button>
+      <button id="resetBtn">恢复默认</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>会议时间协调</h3>
+    <div class="bar">
+      <label>会议时间（本地）</label>
+      <input type="date" id="meetDate"><input type="time" id="meetTime" value="10:00">
+      <button id="nowBtn">用当前时间</button>
+      <button class="primary" id="diffBtn">计算各城市对应时间</button>
+    </div>
+    <table style="margin-top:12px"><thead><tr><th>城市</th><th>时区</th><th>对应当地时间</th></tr></thead><tbody id="meetTable"></tbody></table>
+  </div>
+
+  <div class="card">
+    <h3>共同工作时间段</h3>
+    <div class="hint">以本地工作时间 09:00–18:00 为基准，找出所选城市中处于工作时段（09:00–18:00）的重叠窗口：</div>
+    <div class="slots" id="slots"></div>
+  </div>
+
+  <div class="card">
+    <h3>说明</h3>
+    <div class="hint">
+      时区换算基于浏览器 <b>Intl.DateTimeFormat</b> 的 IANA 时区数据库，自动处理夏令时（DST），无需联网。<br>
+      「共同工作时间段」按每个小时整点判断各地是否在工作时段，仅作快速参考；法定节假日与调休不在考虑范围内。
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const K='worldclock.';
+function load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function toast(m){const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1400)}
+
+const CITIES=[
+ ['Asia/Shanghai','北京'],['Asia/Hong_Kong','中国香港'],['Asia/Taipei','中国台北'],['Asia/Tokyo','东京'],
+ ['Asia/Seoul','首尔'],['Asia/Singapore','新加坡'],['Asia/Bangkok','曼谷'],['Asia/Dubai','迪拜'],
+ ['Asia/Kolkata','新德里'],['Europe/London','伦敦'],['Europe/Paris','巴黎'],['Europe/Berlin','柏林'],
+ ['Europe/Moscow','莫斯科'],['America/New_York','纽约'],['America/Chicago','芝加哥'],['America/Denver','丹佛'],
+ ['America/Los_Angeles','洛杉矶'],['America/Toronto','多伦多'],['America/Sao_Paulo','圣保罗'],
+ ['Australia/Sydney','悉尼'],['Australia/Melbourne','墨尔本'],['Pacific/Auckland','奥克兰'],['UTC','UTC']
+];
+const CITY=Object.fromEntries(CITIES.map(([tz,n])=>[tz,n]));
+const DEFAULT=['Asia/Shanghai','Asia/Tokyo','Europe/London','America/New_York'];
+let myZones=Array.isArray(load(K+'zones',null))?load(K+'zones',DEFAULT):DEFAULT.slice();
+
+function parts(date,tz){
+  const f=new Intl.DateTimeFormat('zh-CN',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',weekday:'short',hour12:false});
+  const o={};f.formatToParts(date).forEach(p=>{if(p.type!=='literal')o[p.type]=p.value});
+  return o;
+}
+function offsetMin(date,tz){
+  const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const p={};f.formatToParts(date).forEach(x=>{if(x.type!=='literal')p[x.type]=x.value});
+  const asUTC=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour===24?0:+p.hour,+p.minute,+p.second);
+  return Math.round((asUTC-Math.floor(date.getTime()/1000)*1000)/60000);
+}
+function fmtOffset(m){const s=m<0?'-':'+',a=Math.abs(m);return 'UTC'+s+String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0')}
+function tzName(tz){try{const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'short'});return f.formatToParts(new Date()).find(p=>p.type==='timeZoneName').value}catch(e){return tz.split('/').pop()}}
+
+function renderClocks(){
+  const now=new Date();
+  const myOff=-now.getTimezoneOffset();
+  $('localTz').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone||fmtOffset(myOff);
+  $('nowLine').textContent='现在：'+now.toLocaleString('zh-CN')+' · '+fmtOffset(myOff);
+  $('clocks').innerHTML=myZones.map(tz=>{
+    const p=parts(now,tz),off=offsetMin(now,tz),diff=Math.round((off-myOff)/60);
+    const h=+p.hour;
+    const cls=h>=9&&h<18?'work':(h>=22||h<6?'night':'');
+    const dt=p.year+'-'+p.month+'-'+p.day+' '+p.weekday;
+    const diffTxt=diff===0?'与本地相同':(diff>0?'+'+diff+'h':diff+'h');
+    return '<div class="clock '+cls+'"><div class="city">'+esc(CITY[tz]||tz)+' <small>'+tzName(tz)+'</small></div>'+
+      '<div class="diff">'+diffTxt+'</div><div class="time">'+p.hour+':'+p.minute+':'+p.second+'</div>'+
+      '<div class="date">'+dt+'</div><button class="del" data-tz="'+tz+'" title="移除">✕</button></div>';
+  }).join('');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function meetDate(){
+  const d=$('meetDate').value||new Date().toISOString().slice(0,10);
+  const t=$('meetTime').value||'10:00';
+  const [y,m,day]=d.split('-').map(Number),[hh,mm]=t.split(':').map(Number);
+  return new Date(y,m-1,day,hh,mm,0);
+}
+function renderMeet(){
+  const dt=meetDate();
+  $('meetTable').innerHTML=myZones.map(tz=>{
+    const p=parts(dt,tz),off=offsetMin(dt,tz);
+    return '<tr><td>'+esc(CITY[tz]||tz)+'</td><td>'+tzName(tz)+'</td><td>'+p.year+'-'+p.month+'-'+p.day+' '+p.hour+':'+p.minute+'</td></tr>';
+  }).join('');
+}
+function renderSlots(){
+  const base=meetDate();base.setMinutes(0,0,0);
+  const out=[];
+  for(let i=0;i<24;i++){
+    const d=new Date(base);d.setHours(d.getHours()+i);
+    const allWork=myZones.every(tz=>{const p=parts(d,tz),h=+p.hour;return h>=9&&h<18});
+    if(allWork){
+      const local=d.getHours().toString().padStart(2,'0')+':00';
+      out.push('<div class="slot good"><div class="n">本地 '+local+'</div><div class="t">'+local+'</div><div class="d">所有城市均在工作时段</div></div>');
+    }
+  }
+  if(!out.length){
+    const cur=myZones.map(tz=>CITY[tz]||tz).join('、');
+    out.push('<div class="slot bad"><div class="n">无完全重叠时段</div><div class="d">'+esc(cur)+' 之间工作时间没有整点重叠，可考虑缩短范围或调整基准。</div></div>');
+  }
+  $('slots').innerHTML=out.join('');
+}
+
+$('citySel').innerHTML=CITIES.map(([tz,n])=>'<option value="'+tz+'">'+n+' · '+tz+'</option>').join('');
+$('addBtn').onclick=()=>{
+  const tz=$('citySel').value;
+  if(myZones.includes(tz)){toast('已在列表中');return}
+  myZones.push(tz);save(K+'zones',myZones);renderAll();toast('已添加 '+(CITY[tz]||tz));
+};
+$('resetBtn').onclick=()=>{myZones=DEFAULT.slice();save(K+'zones',myZones);renderAll();toast('已恢复默认')};
+$('clocks').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tz]');if(!b)return;
+  myZones=myZones.filter(z=>z!==b.dataset.tz);save(K+'zones',myZones);renderAll();toast('已移除');
+});
+$('nowBtn').onclick=()=>{
+  const n=new Date();
+  $('meetDate').value=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+  $('meetTime').value=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  renderMeet();renderSlots();
+};
+['meetDate','meetTime'].forEach(id=>$(id).addEventListener('input',()=>{renderMeet();renderSlots()}));
+$('diffBtn').onclick=()=>{renderMeet();renderSlots();toast('已计算')};
+$('themeBtn').onclick=()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;save(K+'theme',n)};
+
+function renderAll(){renderClocks();renderMeet();renderSlots()}
+document.documentElement.dataset.theme=load(K+'theme','dark')==='light'?'light':'dark';
+(function(){const n=new Date();$('meetDate').value=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')})();
+renderAll();
+setInterval(renderClocks,1000);
+</script>
+</body>
+</html>

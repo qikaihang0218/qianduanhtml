@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文本行处理工坊 · Line Kit</title>
+<style>
+  :root {
+    --bg:#1b1d21; --bg2:#23262b; --bg3:#2b2f36; --line:#383d45;
+    --fg:#d8dde5; --dim:#8b93a1; --accent:#4c8dff; --hit:#ffc861;
+    --ok:#57c26b; --err:#f07f76; --shadow:0 4px 18px rgba(0,0,0,.22);
+  }
+  html[data-theme="light"] {
+    --bg:#f4f6f9; --bg2:#ffffff; --bg3:#eef1f5; --line:#d9dee6;
+    --fg:#242a33; --dim:#6b7482; --accent:#2f6fd0; --hit:#c98600;
+    --ok:#2e9b48; --err:#d64b42; --shadow:0 4px 18px rgba(30,40,60,.10);
+  }
+  * { box-sizing: border-box; }
+  html, body { height:100%; margin:0; }
+  body {
+    background:var(--bg); color:var(--fg); overflow:hidden;
+    font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    display:flex; flex-direction:column;
+  }
+  .mono, textarea, input { font-family:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace; }
+
+  /* 标题栏 */
+  .titlebar {
+    display:flex; align-items:center; gap:10px; height:42px; padding:0 13px; flex:none;
+    background:var(--bg2); border-bottom:1px solid var(--line);
+  }
+  .logo {
+    width:23px; height:23px; border-radius:6px; flex:none; display:grid; place-items:center;
+    background:linear-gradient(135deg,#4c8dff,#9b7bff); color:#fff; font-size:12px; font-weight:700;
+  }
+  .titlebar h1 { font-size:14px; margin:0; font-weight:600; letter-spacing:.3px; }
+  .titlebar .sub { color:var(--dim); font-size:12px; }
+  .sp { flex:1; }
+  .chip { font-size:12px; color:var(--dim); padding:3px 10px; border:1px solid var(--line); border-radius:20px; white-space:nowrap; }
+  .chip b { color:var(--fg); font-weight:600; font-family:Consolas,monospace; }
+  .chip b.hit { color:var(--hit); }
+
+  button, input {
+    background:var(--bg3); color:var(--fg); border:1px solid var(--line);
+    border-radius:5px; padding:5px 10px; font-size:12px; cursor:pointer; font-family:inherit;
+  }
+  input { cursor:text; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  button.primary { background:#2c4a78; border-color:#3f6fb5; color:#dbe8ff; }
+  html[data-theme="light"] button.primary { background:#2f6fd0; color:#fff; }
+  button.big { padding:6px 14px; font-size:12px; }
+  button.icon { padding:4px 9px; font-size:13px; line-height:1.2; }
+
+  /* 工作区 */
+  .workspace { flex:1; min-height:0; display:flex; }
+  .panel {
+    width:296px; flex:none; background:var(--bg2); border-right:1px solid var(--line);
+    overflow-y:auto; padding:12px 12px 30px;
+  }
+  .panel::-webkit-scrollbar, textarea::-webkit-scrollbar { width:10px; }
+  .panel::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background:var(--line); border-radius:5px; }
+  .sec { margin-bottom:14px; }
+  .sec h3 {
+    margin:0 0 7px; font-size:11px; font-weight:600; color:var(--dim);
+    display:flex; align-items:center; gap:7px; letter-spacing:.5px;
+  }
+  .sec h3::before { content:''; width:3px; height:11px; border-radius:2px; background:var(--accent); }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  .btns.one { grid-template-columns:1fr; }
+  .btns.three { grid-template-columns:1fr 1fr 1fr; }
+  .btns button { padding:6px 4px; font-size:11.5px; }
+  .fld { display:flex; align-items:center; gap:6px; margin-top:6px; }
+  .fld label { color:var(--dim); font-size:11px; white-space:nowrap; width:48px; }
+  .fld input { flex:1; min-width:0; font-size:11.5px; padding:4px 7px; }
+  .history-row { display:flex; gap:5px; }
+  .history-row button { flex:1; }
+
+  /* 编辑区 */
+  .editor { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .editor-head {
+    display:flex; align-items:center; gap:7px; flex:none;
+    padding:8px 12px; background:var(--bg2); border-bottom:1px solid var(--line);
+  }
+  .editor-head .hint { color:var(--dim); font-size:11px; }
+  #text {
+    flex:1; min-height:0; width:100%; resize:none; border:0; outline:0;
+    background:var(--bg); color:var(--fg); padding:16px 18px; font-size:13px; line-height:1.75;
+    tab-size:4; white-space:pre; overflow:auto;
+  }
+  #text.dragover { box-shadow:inset 0 0 0 2px var(--accent); }
+  .statbar {
+    display:flex; align-items:center; gap:16px; flex:none; height:30px; padding:0 14px;
+    background:var(--bg2); border-top:1px solid var(--line); color:var(--dim); font-size:11px;
+  }
+  .statbar b { color:var(--fg); font-family:Consolas,monospace; font-weight:600; }
+
+  .toast {
+    position:fixed; bottom:44px; left:50%; transform:translate(-50%,12px);
+    background:var(--bg3); color:var(--fg); border:1px solid var(--accent);
+    border-radius:7px; padding:7px 15px; font-size:12px; opacity:0; pointer-events:none;
+    transition:opacity .18s,transform .18s; box-shadow:var(--shadow); z-index:30;
+  }
+  .toast.on { opacity:1; transform:translate(-50%,0); }
+
+  .mask { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:20; padding:16px; }
+  .mask.on { display:flex; }
+  .modal { background:var(--bg2); border:1px solid var(--line); border-radius:11px; width:min(460px,100%); padding:18px 20px; box-shadow:var(--shadow); }
+  .modal h2 { margin:0 0 12px; font-size:15px; }
+  .modal ul { color:var(--dim); font-size:11.5px; line-height:1.9; margin:0; padding-left:18px; }
+  .modal b { color:var(--fg); font-family:Consolas,monospace; }
+  .modal-acts { display:flex; justify-content:flex-end; margin-top:16px; }
+
+  @media (max-width:720px) {
+    .workspace { flex-direction:column; }
+    .panel { width:100%; height:auto; max-height:42%; border-right:0; border-bottom:1px solid var(--line); }
+    .titlebar .sub, .titlebar .chip { display:none; }
+    .statbar { gap:9px; flex-wrap:wrap; height:auto; min-height:30px; padding:5px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="titlebar">
+  <div class="logo">≡</div>
+  <h1>文本行处理工坊</h1>
+  <span class="sub">Line Kit</span>
+  <span class="sp"></span>
+  <button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button>
+  <span class="chip">行数 <b id="cLines">0</b></span>
+  <span class="chip">字符 <b id="cChars">0</b></span>
+  <span class="chip">唯一 <b id="cUnique">0</b></span>
+  <button class="icon" id="themeBtn" title="切换亮/暗主题">◐</button>
+  <button class="icon" id="helpBtn" title="使用说明 (?)">?</button>
+</header>
+
+<div class="workspace">
+  <aside class="panel">
+    <div class="sec">
+      <h3>撤销</h3>
+      <div class="history-row">
+        <button id="undoBtn" title="Ctrl+Z">↶ 撤销</button>
+        <button id="redoBtn" title="Ctrl+Shift+Z">↷ 重做</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>去重</h3>
+      <div class="btns">
+        <button data-op="dedupFirst">保留首次</button>
+        <button data-op="dedupLast">保留末次</button>
+        <button data-op="dedupUnique">只留唯一</button>
+        <button data-op="countDup">标记重复</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>排序</h3>
+      <div class="btns">
+        <button data-op="sortAsc">升序 A→Z</button>
+        <button data-op="sortDesc">降序 Z→A</button>
+        <button data-op="sortNatural">自然排序</button>
+        <button data-op="sortLen">按长度</button>
+        <button data-op="shuffle">随机打乱</button>
+        <button data-op="reverse">反转行序</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>变换</h3>
+      <div class="btns">
+        <button data-op="addNum">加行号</button>
+        <button data-op="delNum">去行号</button>
+        <button data-op="trim">去首尾空白</button>
+        <button data-op="delBlank">去空行</button>
+        <button data-op="upper">转大写</button>
+        <button data-op="lower">转小写</button>
+        <button data-op="titleCase">首字母大写</button>
+        <button data-op="prefix">加前缀</button>
+        <button data-op="suffix">加后缀</button>
+        <button data-op="swapCase">大小写互换</button>
+      </div>
+      <div class="fld"><label>前缀</label><input id="prefixIn" placeholder="如 >> "></div>
+      <div class="fld"><label>后缀</label><input id="suffixIn" placeholder="如 ;"></div>
+    </div>
+
+    <div class="sec">
+      <h3>过滤</h3>
+      <div class="btns">
+        <button data-op="keepContains">保留包含</button>
+        <button data-op="dropContains">排除包含</button>
+        <button data-op="keepRegex">正则保留</button>
+        <button data-op="dropRegex">正则排除</button>
+      </div>
+      <div class="fld"><label>文本</label><input id="needleIn" placeholder="包含的文字"></div>
+      <div class="fld"><label>正则</label><input id="regexIn" placeholder="如 ^\d+"></div>
+      <div class="fld"><label>标志</label><input id="flagIn" placeholder="如 gi" value="i"></div>
+    </div>
+
+    <div class="sec">
+      <h3>分割合并</h3>
+      <div class="btns">
+        <button data-op="split">按分隔符拆行</button>
+        <button data-op="join">合并为一行</button>
+        <button data-op="groupN">每 N 行合并</button>
+        <button data-op="transpose">行列转置</button>
+      </div>
+      <div class="fld"><label>分隔符</label><input id="delimIn" placeholder="如 , 或 \t" value=","></div>
+      <div class="fld"><label>连接符</label><input id="joinIn" placeholder="如 , 或空格" value=", "></div>
+      <div class="fld"><label>行数 N</label><input id="nIn" type="number" min="2" value="2"></div>
+    </div>
+  </aside>
+
+  <section class="editor">
+    <div class="editor-head">
+      <button class="primary big" id="copyBtn">复制全部</button>
+      <button class="big" id="downloadBtn">下载 .txt</button>
+      <button class="big" id="clearBtn">清空</button>
+      <span class="sp"></span>
+      <span class="hint">拖入 .txt 可直接载入 · Ctrl+Z 撤销 · Ctrl+S 下载</span>
+    </div>
+    <textarea id="text" spellcheck="false" placeholder="在这里粘贴或输入文本，一行一条…"></textarea>
+    <div class="statbar">
+      <span>行 <b id="sLines">0</b></span>
+      <span>字符 <b id="sChars">0</b></span>
+      <span>字节 <b id="sBytes">0</b></span>
+      <span>空行 <b id="sBlank">0</b></span>
+      <span>唯一行 <b id="sUnique">0</b></span>
+      <span>最长 <b id="sMax">0</b></span>
+      <span class="sp"></span>
+      <span id="sState">就绪</span>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="mask" id="helpMask">
+  <div class="modal">
+    <h2>使用说明</h2>
+    <ul>
+      <li>所有操作直接作用于当前文本，<b>每次操作前自动快照</b>，可 Ctrl+Z 逐步回退</li>
+      <li><b>去重</b>：保留首次/末次、只留出现一次的行、把重复行加 «×N» 标记</li>
+      <li><b>排序</b>：字典序、数字感知的自然排序、按行长度、随机打乱、反转行序</li>
+      <li><b>过滤</b>：按包含文本或正则保留/排除；正则标志留空则不加 flag</li>
+      <li><b>分割合并</b>：按分隔符拆行、合并为一行、每 N 行合并、行列转置（需先拆行）</li>
+      <li><b>Ctrl+Z</b> 撤销、<b>Ctrl+Shift+Z</b> 重做、<b>Ctrl+S</b> 下载、<b>Ctrl+Shift+C</b> 复制</li>
+      <li>输入上限 20 万字符；零网络请求，文本仅存本机 localStorage</li>
+    </ul>
+    <div class="modal-acts"><button class="primary" id="helpClose">知道了</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const ta = $('text');
+const K_DOC = 'linekit.doc.v1', K_PREF = 'linekit.prefs.v1', K_THEME = 'linekit.theme.v1';
+const LIMIT = 200000;
+
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+let prefs = Object.assign({ prefix:'', suffix:'', needle:'', regex:'', flags:'i', delim:',', join:', ', n:2 }, load(K_PREF, {}));
+
+/* ---------- 历史栈 ---------- */
+let history = [], hIdx = -1;
+function initHistory(text) { history = [text]; hIdx = 0; updateHistoryBtns(); }
+function pushHistory(text) {
+  if (hIdx >= 0 && history[hIdx] === text) return;
+  history = history.slice(0, hIdx + 1);
+  history.push(text);
+  if (history.length > 100) history.shift();
+  hIdx = history.length - 1;
+  updateHistoryBtns();
+}
+function updateHistoryBtns() {
+  $('undoBtn').disabled = hIdx <= 0;
+  $('redoBtn').disabled = hIdx >= history.length - 1;
+}
+function undo() { if (hIdx > 0) { hIdx--; ta.value = history[hIdx]; afterChange('已撤销'); } }
+function redo() { if (hIdx < history.length - 1) { hIdx++; ta.value = history[hIdx]; afterChange('已重做'); } }
+
+/* ---------- 行操作 ---------- */
+function getLines() {
+  const raw = ta.value.replace(/\r\n?/g, '\n');
+  const trailing = /\n$/.test(raw) && raw.length > 0;
+  const lines = raw.split('\n');
+  if (trailing) lines.pop();
+  return { lines, trailing };
+}
+function setLines(lines, trailing) {
+  ta.value = lines.join('\n') + (trailing && lines.length ? '\n' : '');
+}
+function naturalCompare(a, b) {
+  return a.localeCompare(b, undefined, { numeric:true, sensitivity:'base' });
+}
+function makeRegex() {
+  const p = prefs.regex;
+  if (!p) return null;
+  try { return new RegExp(p, prefs.flags); } catch (e) { toast('正则无效：' + e.message); return null; }
+}
+function unescapeDelim(s) { return s.replace(/\\t/g, '\t').replace(/\\n/g, '\n').replace(/\\s/g, ' '); }
+
+const OPS = {
+  dedupFirst: l => { const s = new Set(); return l.filter(x => !s.has(x) && s.add(x)); },
+  dedupLast: l => { const s = new Set(); return l.filter((x, i) => { let last = l.lastIndexOf(x) === i; return last && !s.has(x) && s.add(x); }); },
+  dedupUnique: l => { const m = new Map(); l.forEach(x => m.set(x, (m.get(x) || 0) + 1)); return l.filter(x => m.get(x) === 1); },
+  countDup: l => { const m = new Map(); l.forEach(x => m.set(x, (m.get(x) || 0) + 1)); return l.map(x => m.get(x) > 1 ? x + '  «×' + m.get(x) + '»' : x); },
+  sortAsc: l => l.slice().sort((a, b) => a.localeCompare(b)),
+  sortDesc: l => l.slice().sort((a, b) => b.localeCompare(a)),
+  sortNatural: l => l.slice().sort(naturalCompare),
+  sortLen: l => l.slice().sort((a, b) => a.length - b.length || a.localeCompare(b)),
+  shuffle: l => { const a = l.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+  reverse: l => l.slice().reverse(),
+  addNum: l => l.map((x, i) => (i + 1) + '. ' + x),
+  delNum: l => l.map(x => x.replace(/^\s*\d+[.、)．:：\t]\s*/, '')),
+  trim: l => l.map(x => x.trim()),
+  delBlank: l => l.filter(x => x.trim() !== ''),
+  upper: l => l.map(x => x.toUpperCase()),
+  lower: l => l.map(x => x.toLowerCase()),
+  titleCase: l => l.map(x => x.replace(/\b\w/g, c => c.toUpperCase())),
+  swapCase: l => l.map(x => x.replace(/[a-zA-Z]/g, c => c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase())),
+  prefix: l => l.map(x => prefs.prefix + x),
+  suffix: l => l.map(x => x + prefs.suffix),
+  keepContains: l => l.filter(x => x.includes(prefs.needle)),
+  dropContains: l => l.filter(x => !x.includes(prefs.needle)),
+  keepRegex: l => { const r = makeRegex(); return r ? l.filter(x => r.test(x)) : null; },
+  dropRegex: l => { const r = makeRegex(); return r ? l.filter(x => !r.test(x)) : null; },
+  split: l => { const d = unescapeDelim(prefs.delim); if (!d) { toast('分隔符不能为空'); return null; } return l.flatMap(x => x.split(d)); },
+  join: l => [l.join(prefs.join)],
+  groupN: l => { const n = Math.max(2, parseInt(prefs.n, 10) || 2); const out = []; for (let i = 0; i < l.length; i += n) out.push(l.slice(i, i + n).join(prefs.join)); return out; },
+  transpose: l => {
+    const d = unescapeDelim(prefs.delim); if (!d) { toast('分隔符不能为空'); return null; }
+    const rows = l.map(x => x.split(d)); const cols = Math.max(0, ...rows.map(r => r.length));
+    const out = [];
+    for (let c = 0; c < cols; c++) out.push(rows.map(r => r[c] == null ? '' : r[c]).join(prefs.join));
+    return out;
+  }
+};
+const OP_LABEL = {
+  dedupFirst:'已保留首次出现', dedupLast:'已保留末次出现', dedupUnique:'已只留唯一行', countDup:'已标记重复行',
+  sortAsc:'已升序排序', sortDesc:'已降序排序', sortNatural:'已自然排序', sortLen:'已按长度排序',
+  shuffle:'已随机打乱', reverse:'已反转行序', addNum:'已加行号', delNum:'已去行号',
+  trim:'已去首尾空白', delBlank:'已去空行', upper:'已转大写', lower:'已转小写',
+  titleCase:'已首字母大写', swapCase:'已互换大小写', prefix:'已加前缀', suffix:'已加后缀',
+  keepContains:'已按包含过滤', dropContains:'已按包含排除', keepRegex:'已正则保留', dropRegex:'已正则排除',
+  split:'已按分隔符拆行', join:'已合并为一行', groupN:'已每 N 行合并', transpose:'已行列转置'
+};
+
+function applyOp(name) {
+  const fn = OPS[name]; if (!fn) return;
+  if (ta.value.length > LIMIT) { toast('文本超过 20 万字符上限'); return; }
+  const before = ta.value;
+  const { lines, trailing } = getLines();
+  if (!lines.length) { toast('没有可处理的行'); return; }
+  const out = fn(lines);
+  if (!out) return;
+  setLines(out, trailing);
+  if (ta.value === before) { toast('结果无变化'); return; }
+  pushHistory(before);
+  afterChange(OP_LABEL[name] + ' · ' + out.length + ' 行');
+}
+
+/* ---------- 渲染与持久化 ---------- */
+let saveTimer = null;
+function afterChange(msg) {
+  updateStats(); updateHistoryBtns();
+  if (msg) toast(msg);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => save(K_DOC, ta.value), 400);
+}
+function updateStats() {
+  const raw = ta.value;
+  const { lines } = getLines();
+  const chars = raw.length;
+  const bytes = new TextEncoder().encode(raw).length;
+  const blank = lines.filter(x => x.trim() === '').length;
+  const uniq = new Set(lines).size;
+  const max = lines.reduce((m, x) => Math.max(m, x.length), 0);
+  $('cLines').textContent = lines.length;
+  $('cChars').textContent = chars;
+  $('cUnique').textContent = uniq;
+  $('sLines').textContent = lines.length;
+  $('sChars').textContent = chars;
+  $('sBytes').textContent = bytes;
+  $('sBlank').textContent = blank;
+  $('sUnique').textContent = uniq;
+  $('sMax').textContent = max;
+}
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1600);
+}
+function copyText() {
+  if (!ta.value) { toast('内容为空'); return; }
+  const done = () => toast('已复制到剪贴板');
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(done, () => fallbackCopy(done));
+  else fallbackCopy(done);
+}
+function fallbackCopy(done) {
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请手动选择'); }
+}
+function download() {
+  const blob = new Blob(['\ufeff' + ta.value], { type:'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  a.href = url; a.download = '行处理_' + ts + '.txt'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('已下载 .txt');
+}
+
+/* ---------- 事件 ---------- */
+document.querySelector('.panel').addEventListener('click', e => {
+  const b = e.target.closest('[data-op]'); if (!b) return;
+  applyOp(b.dataset.op);
+});
+['prefix','suffix','needle','regex','flags','delim','join','n'].forEach(k => {
+  const el = $(k + 'In');
+  if (!el) return;
+  el.value = prefs[k];
+  el.addEventListener('input', () => { prefs[k] = el.value; save(K_PREF, prefs); });
+});
+$('undoBtn').onclick = undo;
+$('redoBtn').onclick = redo;
+$('copyBtn').onclick = copyText;
+$('downloadBtn').onclick = download;
+$('clearBtn').onclick = () => {
+  if (!ta.value) return;
+  pushHistory(ta.value); ta.value = ''; afterChange('已清空（可撤销）');
+};
+$('themeBtn').onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next; save(K_THEME, next);
+};
+$('helpBtn').onclick = () => $('helpMask').classList.add('on');
+$('helpClose').onclick = () => $('helpMask').classList.remove('on');
+$('helpMask').addEventListener('click', e => { if (e.target === $('helpMask')) $('helpMask').classList.remove('on'); });
+
+ta.addEventListener('input', () => {
+  clearTimeout(ta._t);
+  ta._t = setTimeout(() => { pushHistory(ta.value); afterChange(); }, 600);
+});
+['dragenter','dragover'].forEach(ev => ta.addEventListener(ev, e => { e.preventDefault(); ta.classList.add('dragover'); }));
+['dragleave','drop'].forEach(ev => ta.addEventListener(ev, e => { e.preventDefault(); ta.classList.remove('dragover'); }));
+ta.addEventListener('drop', e => {
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const text = String(r.result);
+    if (text.length > LIMIT) { toast('文件超过 20 万字符上限'); return; }
+    pushHistory(ta.value); ta.value = text; afterChange('已载入 ' + f.name);
+  };
+  r.readAsText(f, 'UTF-8');
+});
+
+document.addEventListener('keydown', e => {
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) redo(); else undo();
+    return;
+  }
+  if (ctrl && e.key.toLowerCase() === 's') { e.preventDefault(); download(); return; }
+  if (ctrl && e.shiftKey && e.key.toLowerCase() === 'c') { e.preventDefault(); copyText(); return; }
+  if (e.key === 'Escape' && $('helpMask').classList.contains('on')) $('helpMask').classList.remove('on');
+});
+
+/* 初始化 */
+document.documentElement.dataset.theme = load(K_THEME, 'dark') === 'light' ? 'light' : 'dark';
+const savedDoc = load(K_DOC, '');
+ta.value = typeof savedDoc === 'string' ? savedDoc : '';
+initHistory(ta.value);
+updateStats();
+</script>
+</body>
+</html>
