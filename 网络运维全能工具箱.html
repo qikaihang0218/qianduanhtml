@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>网络运维全能工具箱 · NetOps Toolkit</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234c8dff'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E2%8C%98%3C/text%3E%3C/svg%3E">
-<meta name="description" content="纯前端网络运维工具：IP/CIDR 计算、子网划分、归属判断、地址转换、端口与 MAC 查询、命令生成、60 条运维常用命令速查、传输估算。">
+<meta name="description" content="纯前端网络运维工具：IP/CIDR 计算、子网划分、地址转换、端口与 MAC 查询、命令生成、60 条运维常用命令速查、Ping 延迟与接口连通检测、传输估算。">
 <style>
   :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76;--shadow:0 8px 24px rgba(0,0,0,.24)}
   html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42;--shadow:0 8px 24px rgba(30,50,80,.10)}
@@ -57,6 +57,12 @@
   .tag{display:inline-block;font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-right:4px}
   .tag.ok{color:var(--ok);border-color:var(--ok)}.tag.err{color:var(--err);border-color:var(--err)}
   .btns{display:flex;gap:6px;flex-wrap:wrap}
+  .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .subtabs button.on{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}
+  html[data-theme="light"] .subtabs button.on{background:#2f6fd0;color:#fff}
+  .statline{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .statline span{font-size:11.5px;color:var(--dim);border:1px solid var(--line);border-radius:20px;padding:3px 10px}
+  .statline b{color:var(--fg);font-family:Consolas,monospace}
 
   footer{flex:none;height:27px;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--bg2);border-top:1px solid var(--line);color:var(--dim);font-size:11px}
   footer b{color:var(--fg);font-family:Consolas,monospace}
@@ -85,7 +91,7 @@
   <h1>网络运维全能工具箱</h1>
   <span class="sub">NetOps Toolkit</span>
   <span class="sp"></span>
-  <span class="chip">13 模块 · 纯本地</span>
+  <span class="chip">14 模块 · 本地为主</span>
   <button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button>
   <button class="icon" id="themeBtn" title="切换亮/暗主题">◐</button>
   <button class="icon" id="helpBtn" title="使用说明 (?)">?</button>
@@ -278,18 +284,66 @@
       <div class="tablewrap" id="cheatArgOut"></div>
     </div>
   </section>
+
+  <!-- 14 连通检测 -->
+  <section class="panel" id="p-net">
+    <div class="card">
+      <h3>连通性检测</h3>
+      <div class="subtabs">
+        <button class="on" id="netTabPing">Ping 延迟</button>
+        <button id="netTabHttp">接口探测</button>
+      </div>
+
+      <div id="netSubPing">
+        <div class="row">
+          <label>目标地址</label>
+          <input type="text" class="grow mono" id="pingUrl" value="https://example.com" spellcheck="false">
+          <label>次数</label><input type="text" class="mono" id="pingCount" value="4" style="width:58px" spellcheck="false">
+          <label>超时 ms</label><input type="text" class="mono" id="pingTimeout" value="3000" style="width:70px" spellcheck="false">
+          <button class="primary" id="pingBtn">开始 Ping</button>
+        </div>
+        <label class="hint" style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="pingNoCors" checked style="width:auto;min-width:0"> 仅探测可达（绕过 CORS，读不到状态码，但可测延迟）</label>
+        <div class="hint" style="margin:6px 0 10px">浏览器<b>无法发送 ICMP 包</b>，此处用 HTTP HEAD 请求的往返时间近似 ping。未勾选「仅探测可达」时，目标服务器需返回允许跨域的响应头。</div>
+        <div class="tablewrap" id="pingOut"></div>
+        <div class="statline" id="pingStat"></div>
+      </div>
+
+      <div id="netSubHttp" style="display:none">
+        <div class="row">
+          <label>接口 URL</label>
+          <input type="text" class="grow mono" id="httpUrl" value="https://httpbin.org/get" spellcheck="false">
+          <label>方法</label>
+          <select id="httpMethod"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option><option>PATCH</option><option>HEAD</option><option>OPTIONS</option></select>
+          <label>超时 ms</label><input type="text" class="mono" id="httpTimeout" value="5000" style="width:70px" spellcheck="false">
+          <button class="primary" id="httpBtn">发送请求</button>
+        </div>
+        <div class="row">
+          <label>请求头 JSON</label>
+          <input type="text" class="grow mono" id="httpHeaders" placeholder='{"Authorization":"Bearer ..."}' spellcheck="false">
+        </div>
+        <div class="row">
+          <label>请求体</label>
+          <input type="text" class="grow mono" id="httpBody" placeholder='非 GET / HEAD 时发送，默认按 text/plain' spellcheck="false">
+        </div>
+        <label class="hint" style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="httpNoCors" style="width:auto;min-width:0"> 仅探测可达（不读状态码与响应内容）</label>
+        <div class="hint" style="margin:6px 0 10px">请求由浏览器<b>直接发往你填写的地址</b>，本站不转发、不记录。跨域读取状态码需要目标服务允许 CORS；勾选「仅探测可达」可绕过该限制。</div>
+        <div class="kv" id="httpOut"></div>
+        <div id="httpBodyWrap" style="margin-top:10px"><pre id="httpBodyOut">—</pre></div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
-  <span>网络运维全能工具箱 · 全部计算在浏览器本地完成</span><span class="sp"></span>
+  <span>网络运维全能工具箱 · 计算本地完成，连通检测由你主动触发</span><span class="sp"></span>
   <span>当前模块 <b id="footMod">子网计算</b></span>
 </footer>
 <div class="toast" id="toast"></div>
 <div class="mask" id="helpMask"><div class="modal">
   <h2>使用说明</h2>
-  <p>本工具箱共 13 个模块，覆盖 IP 子网计算、归属判断、CIDR 聚合、地址转换、掩码 / 端口 / MAC 速查、命令生成、传输估算、DNS / HTTP 速查、URL 解析与运维常用命令速查。</p>
+  <p>本工具箱共 14 个模块，覆盖 IP 子网计算、归属判断、CIDR 聚合、地址转换、掩码 / 端口 / MAC 速查、命令生成、传输估算、DNS / HTTP 速查、URL 解析、运维常用命令速查与连通检测。</p>
   <p><b>常用命令</b>模块收录 60 条命令，按 9 类分组，支持关键词搜索、平台筛选、目标主机替换与一键复制；所有命令<b>仅复制文本，不会执行</b>。</p>
-  <p><b>零网络请求</b>：所有计算均在本机浏览器完成，不上传任何输入内容。</p>
+  <p><b>连通检测</b>模块会由浏览器<b>直接向你填写的地址</b>发起请求：Ping 用 HTTP HEAD 往返时间近似 ICMP（浏览器无法发 ICMP 包），接口探测支持 GET/POST 等方法并显示状态码、耗时、响应头与响应体；本站不转发、不记录。其余模块全部本地计算，零网络请求。</p>
   <p>常用快捷键：<b>Alt+1~9</b> 切换前 9 个模块，<b>?</b> 打开/关闭本说明，<b>Esc</b> 关闭说明。</p>
   <div class="btns" style="justify-content:flex-end;margin-top:16px"><button class="primary" id="helpClose">知道了</button></div>
 </div></div>
@@ -706,6 +760,109 @@ function initCheat(){
   renderCheat();
 }
 
+/* ============ 连通检测 ============ */
+function normUrl(v){
+  v=String(v||'').trim();
+  if(!v)return '';
+  return /^https?:\/\//i.test(v)?v:'https://'+v;
+}
+function netSub(k){
+  $('netSubPing').style.display=k==='ping'?'':'none';
+  $('netSubHttp').style.display=k==='http'?'':'none';
+  $('netTabPing').classList.toggle('on',k==='ping');
+  $('netTabHttp').classList.toggle('on',k==='http');
+}
+async function timedFetch(url,opt,timeout){
+  const ctl=new AbortController();
+  const timer=setTimeout(()=>ctl.abort(),timeout);
+  const start=performance.now();
+  try{
+    const res=await fetch(url,Object.assign({cache:'no-store',signal:ctl.signal},opt));
+    return {ok:true,ms:performance.now()-start,res};
+  }catch(e){
+    return {ok:false,ms:performance.now()-start,err:e.name==='AbortError'?'超时（'+timeout+'ms）':(e.message||'网络错误')};
+  }finally{clearTimeout(timer);}
+}
+async function runPing(){
+  const url=normUrl($('pingUrl').value);
+  if(!url){toast('请输入目标地址');return;}
+  const n=Math.min(10,Math.max(1,parseInt($('pingCount').value,10)||4));
+  const to=Math.min(30000,Math.max(300,parseInt($('pingTimeout').value,10)||3000));
+  const noCors=$('pingNoCors').checked;
+  $('pingBtn').disabled=true;
+  $('pingStat').innerHTML='';
+  const rows=[];
+  const paint=pending=>{
+    const all=pending?rows.concat([{pending:true}]):rows;
+    $('pingOut').innerHTML=table(['#','目标','结果','耗时'],all.map((r,i)=>[
+      '<span class="mono">'+(i+1)+'</span>',
+      '<span class="mono">'+esc(url)+'</span>',
+      r.pending?'<span class="tag">检测中…</span>':(r.ok?'<span class="tag ok">通</span>':'<span class="tag err">'+esc(r.err)+'</span>'),
+      r.pending?'—':'<span class="mono">'+r.ms.toFixed(1)+' ms</span>'
+    ]));
+  };
+  for(let i=0;i<n;i++){
+    paint(true);
+    rows.push(await timedFetch(url,{method:'HEAD',mode:noCors?'no-cors':'cors'},to));
+    paint(false);
+    if(i<n-1)await new Promise(r=>setTimeout(r,250));
+  }
+  const ok=rows.filter(r=>r.ok),times=ok.map(r=>r.ms);
+  $('pingStat').innerHTML='<span>目标 <b>'+esc(url)+'</b></span><span>已测 <b>'+n+'</b> 次</span>'+
+    '<span>成功 <b>'+ok.length+'</b></span><span>丢包率 <b>'+((n-ok.length)/n*100).toFixed(0)+'%</b></span>'+
+    (times.length?'<span>最小 <b>'+Math.min(...times).toFixed(1)+'ms</b></span>'+
+      '<span>最大 <b>'+Math.max(...times).toFixed(1)+'ms</b></span>'+
+      '<span>平均 <b>'+(times.reduce((a,b)=>a+b,0)/times.length).toFixed(1)+'ms</b></span>':'');
+  $('pingBtn').disabled=false;
+  toast('Ping 完成');
+}
+async function runHttp(){
+  const url=normUrl($('httpUrl').value);
+  if(!url){toast('请输入接口 URL');return;}
+  const method=$('httpMethod').value;
+  const to=Math.min(60000,Math.max(300,parseInt($('httpTimeout').value,10)||5000));
+  const noCors=$('httpNoCors').checked;
+  let headers={};
+  const htxt=$('httpHeaders').value.trim();
+  if(htxt){try{headers=JSON.parse(htxt);}catch(e){toast('请求头不是合法 JSON');return;}}
+  const body=($('httpBody').value&&method!=='GET'&&method!=='HEAD')?$('httpBody').value:undefined;
+  if(body!==undefined&&!Object.keys(headers).some(k=>k.toLowerCase()==='content-type'))headers['Content-Type']='text/plain;charset=UTF-8';
+  $('httpBtn').disabled=true;
+  $('httpOut').innerHTML=cell('状态','请求中…');
+  $('httpBodyOut').textContent='—';
+  const r=await timedFetch(url,{method,headers,body,mode:noCors?'no-cors':'cors'},to);
+  if(!r.ok){
+    const hint=/超时/.test(r.err)?'请增大超时时间或检查目标是否可达。':
+      (/Failed to fetch|NetworkError|Load failed/i.test(r.err)?'可能是网络不通、HTTPS 证书错误，或被 CORS 拦截。可勾选「仅探测可达」重试。':'');
+    $('httpOut').innerHTML=cell('请求失败',r.err,'hit')+cell('排查建议',hint||'检查 URL、请求头与服务器状态');
+  }else if(noCors||r.res.type==='opaque'){
+    $('httpOut').innerHTML=cell('结果','可达（不透明响应，无法读取状态码与内容）','ok')+
+      cell('方法',method)+cell('耗时',r.ms.toFixed(1)+' ms')+cell('模式','仅探测可达');
+  }else{
+    const res=r.res;
+    const heads=[...res.headers.entries()];
+    const text=await Promise.race([res.text(),new Promise(done=>setTimeout(()=>done('[响应体读取超时]'),to))])
+      .catch(e=>'[响应体读取失败：'+e.message+']');
+    $('httpOut').innerHTML=cell('状态码',res.status+' '+res.statusText,res.status<400?'ok':'hit')+
+      cell('耗时',r.ms.toFixed(1)+' ms')+cell('方法',method)+
+      cell('内容类型',res.headers.get('content-type')||'(未返回)')+
+      cell('响应头数',heads.length)+cell('响应体长度',text.length+' 字符')+
+      cell('最终 URL',res.url||url);
+    $('httpBodyOut').textContent=heads.slice(0,12).map(h=>h[0]+': '+h[1]).join('\n')+
+      '\n\n--- 响应体（最多 2000 字符）---\n'+text.slice(0,2000)+(text.length>2000?'\n…已截断':'');
+  }
+  $('httpBtn').disabled=false;
+  toast('请求完成');
+}
+function initNet(){
+  $('netTabPing').onclick=()=>netSub('ping');
+  $('netTabHttp').onclick=()=>netSub('http');
+  $('pingBtn').onclick=runPing;
+  $('httpBtn').onclick=runHttp;
+  $('pingUrl').addEventListener('keydown',e=>{if(e.key==='Enter')runPing();});
+  $('httpUrl').addEventListener('keydown',e=>{if(e.key==='Enter')runHttp();});
+}
+
 /* ============ 传输估算 ============ */
 function fmtDur(sec){
   if(!Number.isFinite(sec))return '—';
@@ -783,7 +940,7 @@ function parseUrl(){
 const TABS=[
  ['cidr','子网计算'],['belong','归属判断'],['agg','CIDR 聚合'],['conv','地址转换'],['mask','掩码速查'],['port','端口速查'],
  ['mac','MAC 工具'],['cmd','命令生成'],['speed','传输估算'],['dns','DNS 速查'],['http','HTTP 状态码'],['url','URL 解析'],
- ['cheat','常用命令']
+ ['cheat','常用命令'],['net','连通检测']
 ];
 function switchTab(id){
   TABS.forEach(([k])=>$( 'p-'+k).classList.toggle('on',k===id));
@@ -829,7 +986,7 @@ document.addEventListener('keydown',e=>{
 });
 
 try{if(localStorage.getItem(K_THEME)==='light')document.documentElement.dataset.theme='light';}catch(e){}
-initTabs();initCmd();initCheat();
+initTabs();initCmd();initCheat();initNet();
 renderCidr();renderMask();renderPort();convMac();renderOui();genCmd();calcSpeed();renderDns();renderHttp();parseUrl();
 </script>
 </body>
