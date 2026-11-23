@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>快捷指令速查卡 · Shortcut Hub</title>
+<style>
+  :root {
+    --bg: #1b1d21; --bg2: #23262b; --bg3: #2b2f36; --line: #383d45;
+    --fg: #d8dde5; --dim: #8b93a1; --accent: #4c8dff; --hit: #ffc861;
+    --ok: #57c26b; --err: #f07f76;
+    --kbd-bg: linear-gradient(180deg,#3a3f47,#2c3037); --kbd-fg: #e6ebf2; --kbd-line: #4a515c;
+    --mark: rgba(255,200,97,.26); --shadow: 0 4px 18px rgba(0,0,0,.22);
+  }
+  html[data-theme="light"] {
+    --bg: #f4f6f9; --bg2: #ffffff; --bg3: #eef1f5; --line: #d9dee6;
+    --fg: #242a33; --dim: #6b7482; --accent: #2f6fd0; --hit: #c98600;
+    --ok: #2e9b48; --err: #d64b42;
+    --kbd-bg: linear-gradient(180deg,#ffffff,#f0f2f6); --kbd-fg: #242a33; --kbd-line: #c5cbd5;
+    --mark: rgba(255,193,7,.34); --shadow: 0 4px 18px rgba(30,40,60,.10);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--fg); overflow: hidden;
+    font: 13px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    display: flex; flex-direction: column;
+  }
+  .mono, kbd, .cmd, input, select { font-family: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace; }
+
+  /* ---------- 标题栏 ---------- */
+  .titlebar {
+    display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 13px; flex: none;
+    background: var(--bg2); border-bottom: 1px solid var(--line);
+  }
+  .logo {
+    width: 23px; height: 23px; border-radius: 6px; flex: none; display: grid; place-items: center;
+    background: linear-gradient(135deg, #4c8dff, #9b7bff); color: #fff; font-size: 12px; font-weight: 700;
+  }
+  .titlebar h1 { font-size: 14px; margin: 0; font-weight: 600; letter-spacing: .3px; }
+  .titlebar .sub { color: var(--dim); font-size: 12px; }
+  .sp { flex: 1; }
+  .chip {
+    font-size: 12px; color: var(--dim); padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: 20px; white-space: nowrap;
+  }
+  .chip b { color: var(--fg); font-weight: 600; }
+
+  button, input, select {
+    background: var(--bg3); color: var(--fg); border: 1px solid var(--line);
+    border-radius: 5px; padding: 5px 11px; font-size: 12px; cursor: pointer; font-family: inherit;
+  }
+  input { cursor: text; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.primary { background: #2c4a78; border-color: #3f6fb5; color: #dbe8ff; }
+  html[data-theme="light"] button.primary { background: #2f6fd0; color: #fff; }
+  button.on { background: #2c4a78; border-color: var(--accent); color: #cfe0ff; }
+  html[data-theme="light"] button.on { background: #d9e8ff; color: #1c4f9c; }
+  button.mini { padding: 2px 7px; font-size: 11px; }
+  button.icon { padding: 4px 9px; font-size: 13px; line-height: 1.2; }
+
+  /* ---------- 工具栏 ---------- */
+  .toolbar { flex: none; background: var(--bg2); border-bottom: 1px solid var(--line); padding: 12px 14px 10px; }
+  .searchrow { display: flex; align-items: center; gap: 9px; }
+  .searchbox {
+    flex: 1; display: flex; align-items: center; gap: 8px; background: var(--bg3);
+    border: 1px solid var(--line); border-radius: 8px; padding: 0 11px; height: 38px;
+  }
+  .searchbox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(76,141,255,.14); }
+  .searchbox .ico { color: var(--dim); font-size: 15px; }
+  .searchbox input { flex: 1; border: 0; background: transparent; outline: 0; font-size: 14px; padding: 0; }
+  .searchbox input::placeholder { color: var(--dim); }
+  .kbdhint { color: var(--dim); font-size: 11px; white-space: nowrap; }
+
+  .filterrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .appchip {
+    border: 1px solid var(--line); background: var(--bg3); color: var(--dim);
+    border-radius: 16px; padding: 3px 11px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .appchip:hover { color: var(--fg); }
+  .appchip.on { color: var(--fg); border-color: var(--accent); background: rgba(76,141,255,.13); font-weight: 600; }
+  .appchip i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .appchip small { font-size: 10px; opacity: .75; font-family: Consolas, monospace; }
+  .filter-sep { width: 1px; height: 17px; background: var(--line); margin: 0 4px; }
+
+  /* ---------- 主体 ---------- */
+  main { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px 30px; }
+  .group { max-width: 1240px; margin: 0 auto 16px; }
+  .group-head {
+    display: flex; align-items: center; gap: 9px; margin: 4px 0 9px;
+    font-size: 13px; font-weight: 600;
+  }
+  .group-head .bar { width: 3px; height: 14px; border-radius: 2px; }
+  .group-head .count { font-size: 11px; color: var(--dim); font-weight: 400; font-family: Consolas, monospace; }
+  .group-head .gacts { display: flex; gap: 2px; margin-left: auto; }
+  .group-head .gact {
+    border: 1px solid transparent; background: transparent; color: var(--dim);
+    font-size: 11px; padding: 2px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap;
+  }
+  .group-head .gact:hover { background: var(--bg3); border-color: var(--line); color: var(--fg); }
+  .group-head .gact.on { color: var(--hit); }
+  .group.collapsed .grid { display: none; }
+  .group.collapsed .group-head .gact[data-act="fold"] b { display: inline-block; transform: rotate(-90deg); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(292px, 1fr)); gap: 8px; }
+  .item {
+    background: var(--bg2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 11px; display: flex; flex-direction: column; gap: 7px; min-height: 74px;
+    transition: border-color .15s, transform .15s, box-shadow .15s;
+  }
+  .item:hover { border-color: var(--accent); box-shadow: var(--shadow); transform: translateY(-1px); }
+  .item.fav { border-color: rgba(255,200,97,.45); }
+  .item-top { display: flex; align-items: flex-start; gap: 8px; }
+  .keys { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; flex: 1; min-width: 0; }
+  kbd {
+    display: inline-block; padding: 2px 7px; min-width: 22px; text-align: center;
+    background: var(--kbd-bg); color: var(--kbd-fg); border: 1px solid var(--kbd-line);
+    border-bottom-width: 2px; border-radius: 5px; font-size: 11px; line-height: 1.55;
+    white-space: nowrap;
+  }
+  .cmd {
+    display: inline-block; padding: 3px 8px; background: var(--bg3); border: 1px solid var(--line);
+    border-radius: 5px; color: var(--fg); font-size: 11.5px; word-break: break-all;
+  }
+  .plus { color: var(--dim); font-size: 11px; }
+  .acts { display: flex; gap: 2px; flex: none; }
+  .act {
+    width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 4px;
+    background: transparent; color: var(--dim); cursor: pointer; font-size: 13px; padding: 0;
+  }
+  .act:hover { background: var(--bg3); color: var(--fg); }
+  .act.star.on { color: var(--hit); }
+  .desc { font-size: 12.5px; color: var(--fg); line-height: 1.5; word-break: break-word; }
+  .desc .src { color: var(--dim); font-size: 11px; margin-left: 6px; }
+  mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+  /* 紧凑视图 */
+  .grid.compact { grid-template-columns: 1fr; gap: 3px; }
+  .grid.compact .item {
+    flex-direction: row; align-items: center; gap: 12px; min-height: 0;
+    padding: 5px 9px; border-radius: 5px;
+  }
+  .grid.compact .item-top { flex: 0 0 auto; width: min(360px, 42%); }
+  .grid.compact .desc { flex: 1; }
+  .grid.compact .desc .src { display: none; }
+
+  .empty { text-align: center; color: var(--dim); padding: 70px 20px; font-size: 13px; }
+  .empty b { color: var(--fg); }
+
+  /* ---------- 状态栏 ---------- */
+  footer {
+    flex: none; height: 28px; display: flex; align-items: center; gap: 14px; padding: 0 14px;
+    background: var(--bg2); border-top: 1px solid var(--line); color: var(--dim); font-size: 11px;
+  }
+  footer b { color: var(--fg); font-family: Consolas, monospace; }
+  .toast {
+    position: fixed; bottom: 42px; left: 50%; transform: translate(-50%, 12px);
+    background: var(--bg3); color: var(--fg); border: 1px solid var(--accent);
+    border-radius: 7px; padding: 7px 15px; font-size: 12px; opacity: 0; pointer-events: none;
+    transition: opacity .18s, transform .18s; box-shadow: var(--shadow); z-index: 30;
+  }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- 弹窗 ---------- */
+  .mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none;
+    align-items: center; justify-content: center; z-index: 20; padding: 16px;
+  }
+  .mask.on { display: flex; }
+  .modal {
+    background: var(--bg2); border: 1px solid var(--line); border-radius: 11px;
+    width: min(460px, 100%); padding: 18px 20px 16px; box-shadow: var(--shadow);
+  }
+  .modal h2 { margin: 0 0 14px; font-size: 15px; }
+  .field { margin-bottom: 11px; }
+  .field label { display: block; color: var(--dim); font-size: 11px; margin-bottom: 4px; }
+  .field input, .field select { width: 100%; font-size: 12.5px; }
+  .modal-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .modal .tips { color: var(--dim); font-size: 11.5px; line-height: 1.9; margin: 0; padding-left: 18px; }
+  .modal .tips b { color: var(--fg); font-family: Consolas, monospace; }
+  .danger { color: var(--err); border-color: var(--err); }
+
+  @media (max-width: 640px) {
+    .kbdhint, .titlebar .sub { display: none; }
+    .grid.compact .item-top { width: auto; }
+    .grid.compact .item { flex-wrap: wrap; gap: 6px; }
+    .toolbar { padding: 10px; }
+  }
+  @media print {
+    body { overflow: visible; background: #fff; color: #000; }
+    .titlebar, .toolbar, footer, .acts, .toast, .mask { display: none !important; }
+    main { overflow: visible; padding: 0; }
+    .item { break-inside: avoid; box-shadow: none; border-color: #ccc; background: #fff; }
+    kbd { background: #fff; color: #000; border-color: #999; }
+  }
+</style>
+</head>
+<body>
+
+<header class="titlebar">
+  <div class="logo">⌨</div>
+  <h1>快捷指令速查卡</h1>
+  <span class="sub">Shortcut Hub</span>
+  <span class="sp"></span>
+  <span class="chip">内置 <b id="builtinCount">0</b> 条</span>
+  <span class="chip">自定义 <b id="customCount">0</b> 条</span>
+  <button class="icon" id="themeBtn" title="切换亮/暗主题">◐</button>
+  <button class="icon" id="helpBtn" title="快捷键说明 (?)">?</button>
+</header>
+
+<div class="toolbar">
+  <div class="searchrow">
+    <div class="searchbox">
+      <span class="ico">⌕</span>
+      <input id="q" type="text" placeholder="搜索快捷键、功能描述或软件名，如 ctrl+p、查找、Git..." autocomplete="off" spellcheck="false">
+      <span class="kbdhint" id="clearHint">Ctrl+K 聚焦 · Esc 清空</span>
+      <button class="mini" id="clearBtn" style="display:none">清除</button>
+    </div>
+    <button id="favBtn" title="只看收藏 (Alt+F)">☆ 收藏</button>
+    <button id="viewBtn" title="切换紧凑视图 (Alt+V)">☰ 紧凑</button>
+    <button class="primary" id="addBtn" title="添加自定义快捷键">+ 自定义</button>
+  </div>
+  <div class="filterrow" id="apps"></div>
+</div>
+
+<main id="main"></main>
+
+<footer>
+  <span>显示 <b id="showCount">0</b> 条</span>
+  <span id="filterInfo">全部应用</span>
+  <span class="sp"></span>
+  <span>点击卡片中的键位即可复制 · 收藏与自定义仅存本机</span>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<div class="mask" id="editMask">
+  <div class="modal">
+    <h2 id="editTitle">添加自定义快捷键</h2>
+    <div class="field">
+      <label>所属应用（可直接输入新名称）</label>
+      <input id="fApp" list="appList" placeholder="如：Notion">
+      <datalist id="appList"></datalist>
+    </div>
+    <div class="field">
+      <label>快捷键 / 命令（多个键用 + 连接）</label>
+      <input id="fKeys" placeholder="如：Ctrl+Shift+P 或 git status">
+    </div>
+    <div class="field">
+      <label>功能描述</label>
+      <input id="fDesc" placeholder="如：打开命令面板">
+    </div>
+    <div class="modal-acts">
+      <button class="danger" id="delBtn" style="display:none;margin-right:auto">删除</button>
+      <button id="cancelBtn">取消</button>
+      <button class="primary" id="saveBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="helpMask">
+  <div class="modal">
+    <h2>使用说明</h2>
+    <ul class="tips">
+      <li><b>Ctrl+K</b> / <b>/</b> 聚焦搜索，<b>Esc</b> 清空搜索或关闭弹窗</li>
+      <li><b>Alt+F</b> 只看收藏，<b>Alt+V</b> 切换紧凑视图</li>
+      <li><b>Alt+1~9</b> 切换到前 9 个应用，<b>Alt+0</b> 回到全部；后续应用用上方筛选按钮</li>
+      <li><b>Ctrl+Shift+C</b> 复制当前结果（Markdown 表格）</li>
+      <li>多个搜索词用空格分隔，需同时命中；<b>⌘</b> 可按 <b>cmd</b> 搜索，<b>⇧</b> 可按 <b>shift</b> 搜索</li>
+      <li>分组标题右侧有四个操作：⧉ 复制整组、☆ 收藏整组、↓ MD 导出该组、▾ 折叠 / 展开（状态本地记忆）</li>
+      <li>自定义条目可编辑/删除；点击键位区域即复制该快捷键</li>
+      <li>零网络请求；收藏、自定义与主题写入本机 localStorage</li>
+    </ul>
+    <div class="modal-acts"><button class="primary" id="helpClose">知道了</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============ 内置数据 ============ */
+const GROUPS = [
+  { name:'Windows', color:'#4c8dff', items:[
+    ['Win+E','打开文件资源管理器'],['Win+R','打开「运行」对话框'],['Win+L','锁定电脑'],
+    ['Win+D','显示 / 恢复桌面'],['Win+M','最小化所有窗口'],['Win+Shift+M','还原所有最小化窗口'],
+    ['Alt+Tab','切换窗口'],['Ctrl+Shift+Esc','直接打开任务管理器'],['Alt+F4','关闭当前窗口'],
+    ['F2','重命名选中项'],['F5','刷新'],['Ctrl+Shift+N','新建文件夹'],
+    ['Win+I','打开系统设置'],['Win+S','打开 Windows 搜索'],['Win+V','打开剪贴板历史'],
+    ['Win+Shift+S','截图并标注'],['Win+PrintScreen','全屏截图并保存到图片库'],
+    ['Ctrl+C','复制'],['Ctrl+X','剪切'],['Ctrl+V','粘贴'],['Ctrl+Z','撤销'],['Ctrl+Y','重做'],
+    ['Ctrl+A','全选'],['Ctrl+P','打印']
+  ]},
+  { name:'macOS', color:'#9b7bff', items:[
+    ['⌘C','复制'],['⌘X','剪切'],['⌘V','粘贴'],['⌘Z','撤销'],['⇧⌘Z','重做'],['⌘A','全选'],
+    ['⌘,','打开应用偏好设置'],['⌘Q','退出应用'],['⌘W','关闭窗口'],['⌘M','最小化窗口'],
+    ['⌘H','隐藏当前应用'],['⌘⌥H','隐藏其他应用'],['⌘Tab','切换应用'],
+    ['⌘Space','Spotlight 聚焦搜索'],['⌃⌘Space','切换输入法'],
+    ['⌘⇧3','截取全屏'],['⌘⇧4','区域截图'],['⌘⇧5','打开截图工具栏'],
+    ['⌘↑','跳到文档开头'],['⌘↓','跳到文档末尾'],['⌥←','按词向左移动'],['⌥→','按词向右移动'],
+    ['⌘⌫','删除至行首'],['⎋','取消 / 关闭对话框']
+  ]},
+  { name:'VS Code', color:'#3fb6d3', items:[
+    ['Ctrl+Shift+P','打开命令面板'],['Ctrl+P','按名称快速打开文件'],['Ctrl+Shift+F','全局搜索'],
+    ['Ctrl+F','查找'],['Ctrl+H','替换'],['Ctrl+/','切换行注释'],['Ctrl+Shift+A','切换块注释'],
+    ['Ctrl+D','选中下一个相同词'],['Ctrl+Shift+L','选中全部相同词'],
+    ['Alt+↑','上移当前行'],['Alt+↓','下移当前行'],['Shift+Alt+↑','向上复制当前行'],
+    ['Shift+Alt+↓','向下复制当前行'],['Ctrl+Shift+K','删除当前行'],
+    ['Ctrl+Enter','在下方插入一行'],['Ctrl+Shift+Enter','在上方插入一行'],
+    ['F2','重命名符号'],['F12','转到定义'],['Alt+F12','速览定义'],['Shift+F12','查找所有引用'],
+    ['Ctrl+Shift+O','跳转到符号'],['Ctrl+G','跳转到指定行'],
+    ['Ctrl+B','显示 / 隐藏侧边栏'],['Ctrl+`','打开集成终端'],
+    ['Ctrl+Shift+E','资源管理器'],['Ctrl+Shift+G','源代码管理'],['Ctrl+Shift+X','扩展市场'],
+    ['Ctrl+Shift+B','运行生成任务'],['F5','启动调试'],['Ctrl+\\','拆分编辑器'],
+    ['Alt+Z','切换自动换行'],['Ctrl+K Ctrl+S','键盘快捷键设置'],['Ctrl+W','关闭当前编辑器']
+  ]},
+  { name:'IntelliJ IDEA', color:'#f27bb5', items:[
+    /* 编辑与补全 */
+    ['Ctrl+Shift+A','搜索所有命令（Find Action）'],['Shift+Shift','双击 Shift 搜索任意内容'],
+    ['Ctrl+Space','基本代码补全'],['Ctrl+Shift+Space','智能代码补全（按期望类型）'],
+    ['Ctrl+P','参数提示'],['Ctrl+Q','快速查看文档'],['Ctrl+Shift+F1','上下文帮助'],
+    ['Ctrl+Shift+Enter','完成当前语句（补分号 / 大括号）'],
+    ['Ctrl+Alt+Enter','在上方新建行'],['Ctrl+Enter','在下方新建行'],
+    ['Ctrl+Shift+U','切换所选文本大小写'],['Alt+Insert','生成代码（Getter / Setter / 构造器）'],
+    ['Ctrl+O','重写方法'],['Ctrl+I','实现方法'],['Ctrl+Alt+T','用…包裹选中代码（Surround With）'],
+    ['Ctrl+/','行注释'],['Ctrl+Shift+/','块注释'],['Ctrl+D','复制当前行'],
+    ['Ctrl+X','删除当前行（无选中时）'],['Ctrl+Shift+↑','上移当前行'],['Ctrl+Shift+↓','下移当前行'],
+    ['Alt+↑','上移语句'],['Alt+↓','下移语句'],['Ctrl+Shift+J','合并行'],
+    ['Ctrl+M','折叠 / 展开代码块'],['Ctrl+Shift+M','折叠全部代码块'],['Ctrl+Shift+Plus','展开全部代码块'],
+    /* 导航与查找 */
+    ['Ctrl+N','按类名查找'],['Ctrl+Shift+N','按文件名查找'],['Ctrl+Alt+Shift+N','按符号查找'],
+    ['Ctrl+G','跳转到指定行'],['Ctrl+E','最近打开的文件'],['Ctrl+Shift+E','最近修改的文件'],
+    ['Ctrl+Shift+T','重新打开关闭的标签页'],
+    ['Ctrl+Alt+←','返回上一个编辑位置'],['Ctrl+Alt+→','前进到下一个编辑位置'],
+    ['Ctrl+Shift+Backspace','跳到上次编辑处'],['Alt+← / →','后退 / 前进导航'],
+    ['Ctrl+B','转到声明或定义'],['Ctrl+Alt+B','转到实现'],['Ctrl+Shift+I','查看定义（弹窗）'],
+    ['Ctrl+U','转到父类 / 超方法'],['Ctrl+Alt+U','显示父类层次结构'],
+    ['Ctrl+Alt+H','显示方法调用层次'],['Ctrl+H','显示类层次结构'],['Ctrl+F12','显示当前文件结构'],
+    ['F2','跳到下一个错误 / 高亮'],['Shift+F2','跳到上一个错误'],['Ctrl+F1','显示错误 / 警告描述'],
+    ['Ctrl+F','查找'],['Ctrl+Shift+F','全局查找'],['Ctrl+R','替换'],['Ctrl+Shift+R','全局替换'],
+    ['Alt+F7','查找用法'],['Ctrl+Alt+F7','显示所有用法'],['Ctrl+Shift+F7','高亮文件中的用法'],
+    /* 意图与重构 */
+    ['Alt+Enter','快速修复 / 意图操作'],
+    ['Ctrl+Alt+V','抽取变量'],['Ctrl+Alt+C','抽取常量'],['Ctrl+Alt+F','抽取字段'],
+    ['Ctrl+Alt+P','抽取参数'],['Ctrl+Alt+M','抽取方法'],
+    ['Shift+F6','重命名（含引用）'],['F6','移动类 / 文件'],['F5','复制类 / 文件'],
+    ['Alt+Shift+C','修改签名'],['Ctrl+Alt+Shift+T','重构此代码'],['Alt+Shift+R','重构（Refactor This）'],
+    ['Ctrl+Alt+L','格式化代码'],['Ctrl+Alt+I','自动缩进行'],['Ctrl+Alt+O','优化导入'],
+    ['Ctrl+Shift+Delete','复制为无格式文本'],['Ctrl+Shift+C','复制类路径引用'],
+    ['Ctrl+Alt+Shift+C','复制规范路径'],
+    /* 运行与调试 */
+    ['Shift+F10','运行'],['Shift+F9','调试'],['Ctrl+Shift+F9','编译并运行（不重启）'],
+    ['Ctrl+F8','切换断点'],['Ctrl+Shift+F8','查看所有断点'],
+    ['F7','步入（Step Into）'],['F8','步过（Step Over）'],['Shift+F8','步出（Step Out）'],
+    ['Alt+F8','计算表达式'],['Alt+F9','执行到光标处'],['Alt+F10','切换栈帧'],
+    ['Ctrl+Alt+F5','Attach 到进程'],
+    /* 版本控制与工具窗口 */
+    ['Ctrl+K','提交项目（Commit）'],['Ctrl+Shift+K','推送（Push）'],
+    ['Ctrl+T','更新项目（Update Project）'],['Ctrl+Alt+Z','本地历史记录'],
+    ['Alt+9','提交工具窗口'],['Ctrl+Alt+Shift+G','GitHub 工具窗口'],
+    ['Alt+1~9','切换工具窗口'],['⎋','关闭工具窗口 / 取消操作'],
+    ['Ctrl+Shift+F12','最大化编辑器'],['F11','全屏模式'],
+    ['Ctrl+Alt+S','打开设置'],['Ctrl+Alt+Shift+S','项目结构'],
+    ['Ctrl+`','打开内置终端'],['Alt+F12','打开终端']
+  ]},
+  { name:'Chrome', color:'#e8a33d', items:[
+    ['Ctrl+T','新建标签页'],['Ctrl+W','关闭当前标签页'],['Ctrl+Shift+T','恢复刚关闭的标签页'],
+    ['Ctrl+Tab','切换到下一个标签页'],['Ctrl+Shift+Tab','切换到上一个标签页'],
+    ['Ctrl+1~8','跳到第 N 个标签页'],['Ctrl+L','聚焦地址栏'],['Ctrl+K','地址栏搜索'],
+    ['Ctrl+D','收藏当前页面'],['Ctrl+Shift+B','显示 / 隐藏书签栏'],
+    ['Ctrl+H','打开历史记录'],['Ctrl+J','打开下载内容'],['Ctrl+Shift+N','新建无痕窗口'],
+    ['Ctrl+Shift+I','打开开发者工具'],['Ctrl+U','查看网页源代码'],
+    ['Ctrl+R','刷新页面'],['Ctrl+Shift+R','强制刷新（忽略缓存）'],
+    ['Ctrl+F','页面内查找'],['Ctrl+P','打印页面'],['Ctrl+S','保存网页'],
+    ['Alt+←','后退'],['Alt+→','前进'],['Ctrl+Plus','放大页面'],['Ctrl+Minus','缩小页面'],
+    ['Ctrl+0','恢复默认缩放'],['F11','全屏浏览'],['Ctrl+Shift+Delete','清除浏览数据']
+  ]},
+  { name:'Excel', color:'#3ba55d', items:[
+    ['Ctrl+S','保存工作簿'],['Ctrl+O','打开工作簿'],['Ctrl+N','新建工作簿'],['Ctrl+P','打印'],
+    ['Ctrl+F','查找'],['Ctrl+H','替换'],['Ctrl+G','定位（Go To）'],['F5','定位对话框'],
+    ['Ctrl+→','跳到数据区域边界'],['Ctrl+Shift+→','选中到数据区域边界'],
+    ['Ctrl+Home','回到 A1 单元格'],['Ctrl+End','跳到最后一个使用的单元格'],
+    ['Ctrl+Space','选中整列'],['Shift+Space','选中整行'],
+    ['Ctrl+Shift+L','开启 / 关闭筛选'],['Ctrl+T','将区域转换为表格'],
+    ['F2','编辑当前单元格'],['Ctrl+Enter','用输入内容填充所有选中单元格'],
+    ['Alt+Enter','单元格内换行'],['Ctrl+;','插入当前日期'],['Ctrl+Shift+;','插入当前时间'],
+    ['Ctrl+D','向下填充'],['Ctrl+R','向右填充'],['Ctrl+1','设置单元格格式'],
+    ['Ctrl+Shift+~','显示公式本身'],['Shift+F11','新建工作表'],
+    ['Ctrl+PageUp','上一个工作表'],['Ctrl+PageDown','下一个工作表'],
+    ['F4','重复上一步操作 / 切换绝对引用']
+  ]},
+  { name:'Word', color:'#4a7fd4', items:[
+    ['Ctrl+B','加粗'],['Ctrl+I','斜体'],['Ctrl+U','下划线'],
+    ['Ctrl+Shift+>','增大字号'],['Ctrl+Shift+<','减小字号'],['Ctrl+]','逐磅增大字号'],
+    ['Ctrl+L','左对齐'],['Ctrl+E','居中对齐'],['Ctrl+R','右对齐'],['Ctrl+J','两端对齐'],
+    ['Ctrl+1','单倍行距'],['Ctrl+2','双倍行距'],['Ctrl+5','1.5 倍行距'],
+    ['Ctrl+Shift+N','应用正文样式'],['Ctrl+Alt+1','应用标题 1 样式'],
+    ['Ctrl+Shift+8','显示 / 隐藏编辑标记'],['Ctrl+F','查找'],['Ctrl+H','替换'],
+    ['Ctrl+Z','撤销'],['Ctrl+Y','重做'],['Ctrl+Shift+C','复制格式'],['Ctrl+Shift+V','粘贴格式'],
+    ['Ctrl+Enter','插入分页符'],['Ctrl+Shift+Enter','插入分节符'],
+    ['F7','拼写和语法检查'],['Ctrl+Shift+L','项目符号列表'],['Alt+Shift+↑','上移段落'],
+    ['Alt+Shift+↓','下移段落']
+  ]},
+  { name:'Git', color:'#e86a4b', kind:'cmd', items:[
+    ['git status','查看工作区与暂存区状态'],['git add .','暂存所有改动'],
+    ['git add -p','交互式逐块暂存'],['git commit -m "msg"','提交暂存内容并写说明'],
+    ['git commit --amend','修订上一次提交'],['git push','推送到远程分支'],
+    ['git push -u origin <分支>','首次推送并建立上游跟踪'],['git pull','拉取并合并远程更新'],
+    ['git fetch','只拉取远程更新不合并'],['git log --oneline','查看简洁提交历史'],
+    ['git log --graph --oneline','图形化查看提交分支'],
+    ['git diff','查看未暂存的改动'],['git diff --staged','查看已暂存的改动'],
+    ['git branch','列出本地分支'],['git branch -a','列出所有分支'],
+    ['git checkout -b <分支>','创建并切换到新分支'],['git switch -c <分支>','创建并切换（新语法）'],
+    ['git merge <分支>','合并指定分支到当前分支'],['git rebase <分支>','将当前分支变基到指定分支'],
+    ['git stash','暂存当前工作区'],['git stash pop','恢复最近一次暂存'],
+    ['git reset --soft HEAD~1','撤销提交但保留改动在暂存区'],
+    ['git reset --hard HEAD~1','丢弃最近提交与全部改动（危险）'],
+    ['git revert <commit>','创建一个反向提交来撤销指定提交'],
+    ['git remote -v','查看远程仓库地址'],['git clone <url>','克隆远程仓库'],
+    ['git init','初始化本地仓库'],['git tag','列出标签'],['git blame <文件>','逐行查看代码归属'],
+    ['git clean -fd','删除未跟踪的文件与目录（危险）']
+  ]},
+  { name:'Photoshop', color:'#67c7c2', items:[
+    ['Ctrl+T','自由变换'],['Ctrl+J','复制图层'],['Ctrl+E','合并图层'],
+    ['Ctrl+Shift+E','合并可见图层'],['Ctrl+G','图层编组'],['Ctrl+Shift+G','取消编组'],
+    ['Ctrl+Z','撤销'],['Ctrl+Alt+Z','后退一步'],['Ctrl+Shift+Z','重做'],
+    ['Ctrl+S','保存'],['Ctrl+Shift+S','另存为'],['Ctrl+O','打开文件'],['Ctrl+N','新建文档'],
+    ['B','画笔工具'],['E','橡皮擦工具'],['M','选框工具'],['V','移动工具'],
+    ['T','文字工具'],['P','钢笔工具'],['[','减小画笔'],[']','增大画笔'],
+    ['Space + 拖动','平移画布'],['Ctrl + 滚轮','缩放画布'],['Ctrl+0','适合屏幕'],['Ctrl+1','100% 显示'],
+    ['Ctrl+R','显示 / 隐藏标尺'],['Ctrl+;','显示 / 隐藏参考线'],
+    ['Ctrl+Shift+I','反选'],['Ctrl+D','取消选区'],['Ctrl+A','全选'],
+    ['Alt+Backspace','填充前景色'],['Ctrl+Backspace','填充背景色'],
+    ['D','恢复默认前景 / 背景色'],['X','切换前景 / 背景色']
+  ]},
+  { name:'Figma', color:'#a06cf0', items:[
+    ['V','移动 / 选择工具'],['F','画框工具'],['R','矩形工具'],['O','椭圆工具'],
+    ['L','直线工具'],['P','钢笔工具'],['T','文本工具'],['H','抓手工具'],['Z','缩放工具'],
+    ['C','评论工具'],['⌘C / Ctrl+C','复制'],['⌘D / Ctrl+D','原地创建副本'],
+    ['⌘G / Ctrl+G','编组'],['⌘⇧G / Ctrl+Shift+G','取消编组'],
+    ['Ctrl+Alt+K','创建组件'],['⌘0 / Ctrl+0','缩放至适应屏幕'],
+    ['⌘1 / Ctrl+1','缩放至 100%'],['⌘2 / Ctrl+2','缩放至选中对象'],
+    ['Alt + 拖动','复制并移动对象'],['Shift + 拖动','约束拖动方向'],
+    ['⌘] / Ctrl+]','上移一层'],['⌘[ / Ctrl+[','下移一层'],
+    ['⌘⇧] / Ctrl+Shift+]','置于顶层'],['⌘⇧[ / Ctrl+Shift+[','置于底层'],
+    ['Enter','进入编组 / 编辑文本'],['⎋','退出编辑 / 取消选择']
+  ]},
+  { name:'Linux 终端', color:'#8fa3b8', kind:'cmd', items:[
+    ['Ctrl+C','中断当前进程'],['Ctrl+D','退出登录 / 输入结束（EOF）'],['Ctrl+Z','挂起当前进程'],
+    ['Ctrl+L','清屏'],['Ctrl+A','光标跳到行首'],['Ctrl+E','光标跳到行尾'],
+    ['Ctrl+U','删除光标到行首'],['Ctrl+K','删除光标到行尾'],['Ctrl+W','删除前一个单词'],
+    ['Ctrl+R','搜索历史命令'],['Ctrl+P / ↑','上一条历史命令'],['Ctrl+N / ↓','下一条历史命令'],
+    ['Alt+B','按词向后移动'],['Alt+F','按词向前移动'],['Ctrl+T','交换光标前两个字符'],
+    ['!!','重复上一条命令'],['!$','引用上一条命令的最后一个参数'],
+    ['jobs','查看后台任务'],['fg','将后台任务调回前台'],['bg','让挂起任务在后台继续'],
+    ['command &','让命令在后台运行'],['cmd1 | cmd2','管道：前一个输出作为后一个输入'],
+    ['cmd > file','输出重定向到文件（覆盖）'],['cmd >> file','输出追加到文件'],
+    ['cmd1 && cmd2','前一个成功才执行后一个'],['cmd1 || cmd2','前一个失败才执行后一个']
+  ]},
+  { name:'DevTools', color:'#7ec9a0', items:[
+    ['F12','打开 / 关闭开发者工具'],['Ctrl+Shift+I','打开开发者工具（上次面板）'],
+    ['Ctrl+Shift+J','打开控制台'],['Ctrl+Shift+C','拾取页面元素进行检查'],
+    ['Ctrl+`','显示 / 隐藏控制台抽屉'],['Esc','打开 / 关闭抽屉（DevTools 聚焦时）'],
+    ['Ctrl+1~9','切换到第 N 个面板'],['Ctrl+[','上一个面板'],['Ctrl+]','下一个面板'],
+    ['Ctrl+F','在当前面板搜索'],['Ctrl+Shift+F','在所有资源中全局搜索'],
+    ['Ctrl+P','按文件名快速打开文件'],['Ctrl+O','打开文件（Sources）'],
+    ['Ctrl+Shift+O','跳转到函数 / 符号'],['Ctrl+G','跳转到指定行'],
+    ['Ctrl+Shift+P','命令菜单'],['Ctrl+4','网络面板'],['Ctrl+5','性能面板'],
+    ['Ctrl+Shift+M','切换设备模拟（响应式模式）'],
+    ['F8','暂停 / 恢复脚本执行'],['F10','单步跳过'],['F11','单步进入'],['Shift+F11','单步跳出'],
+    ['Shift+Enter','控制台中换行（不立即执行）'],['↑ / ↓','浏览控制台历史命令'],
+    ['Ctrl+L','清空控制台'],['$0','在控制台引用当前选中元素']
+  ]},
+  { name:'Vim', color:'#b7d25c', items:[
+    ['Esc','回到普通模式'],['i','在光标前进入插入模式'],['a','在光标后进入插入模式'],
+    ['I','在行首进入插入模式'],['A','在行尾进入插入模式'],
+    ['o','在下方新建一行并插入'],['O','在上方新建一行并插入'],
+    ['h / j / k / l','左 / 下 / 上 / 右移动'],['w','跳到下一个单词开头'],
+    ['b','跳到上一个单词开头'],['e','跳到当前单词结尾'],
+    ['0','跳到行首'],['$','跳到行尾'],['^','跳到行首第一个非空白字符'],
+    ['gg','跳到文件第一行'],['G','跳到文件最后一行'],
+    ['Ctrl+F','向下翻页'],['Ctrl+B','向上翻页'],
+    ['/word','向下搜索'],['?word','向上搜索'],['n','跳到下一个匹配'],
+    ['N','跳到上一个匹配'],['*','搜索光标下的单词'],
+    ['x','删除光标处字符'],['dd','删除当前行'],['yy','复制当前行'],
+    ['p','在光标后粘贴'],['P','在光标前粘贴'],['u','撤销'],['Ctrl+R','重做'],
+    ['.','重复上一次修改'],['v','字符可视模式'],['V','行可视模式'],['Ctrl+V','块可视模式'],
+    ['>','右缩进选中行'],['<','左缩进选中行'],
+    [':w','保存文件'],[':q','退出 Vim'],[':wq','保存并退出'],[':q!','强制退出不保存'],
+    [':%s/old/new/g','全文替换'],[':set number','显示行号'],[':e <文件>','打开文件'],
+    [':tabnew','新建标签页'],['gt','下一个标签页'],['gT','上一个标签页']
+  ]},
+  { name:'Tmux', color:'#d3a86b', items:[
+    ['Ctrl+B D','分离当前会话（Detach）'],['Ctrl+B C','新建窗口'],
+    ['Ctrl+B N','下一个窗口'],['Ctrl+B P','上一个窗口'],['Ctrl+B 0~9','跳到第 N 个窗口'],
+    ['Ctrl+B ,','重命名当前窗口'],['Ctrl+B %','垂直拆分窗格'],['Ctrl+B "','水平拆分窗格'],
+    ['Ctrl+B 方向键','在窗格之间移动'],['Ctrl+B Z','最大化 / 还原当前窗格'],
+    ['Ctrl+B X','关闭当前窗格'],['Ctrl+B !','将当前窗格提升为新窗口'],
+    ['Ctrl+B Space','切换窗格布局'],['Ctrl+B [','进入复制模式（可滚动）'],
+    ['Ctrl+B ]','粘贴最近复制的内容'],['Ctrl+B ?','列出所有快捷键'],
+    ['Ctrl+B :','进入命令模式'],['Ctrl+B S','列出并切换会话'],
+    ['Ctrl+B W','列出并切换窗口'],['Ctrl+B &','关闭当前窗口']
+  ]},
+  { name:'调试器通用', color:'#ef7d8e', items:[
+    ['F5','启动调试 / 继续执行'],['Shift+F5','停止调试'],['Ctrl+Shift+F5','重新启动调试'],
+    ['F9','切换断点'],['Ctrl+F8','切换断点（部分 IDE）'],
+    ['F10','单步跳过（Step Over）'],['F11','单步进入（Step Into）'],
+    ['Shift+F11','单步跳出（Step Out）'],['F8','继续到下一个断点（部分 IDE）'],
+    ['Ctrl+Shift+D','打开运行和调试视图（VS Code）'],
+    ['Ctrl+Shift+Y','打开调试控制台（VS Code）']
+  ]},
+  { name:'Windows 终端', color:'#67a9e0', items:[
+    ['Ctrl+Shift+T','新建标签页'],['Ctrl+Shift+W','关闭当前窗口'],
+    ['Ctrl+Tab','切换到下一个标签页'],['Ctrl+Shift+Tab','切换到上一个标签页'],
+    ['Ctrl+Shift+1~8','跳到第 N 个标签页'],['Ctrl+Shift+P','打开命令面板'],
+    ['Ctrl+,','打开设置'],['Ctrl+Shift+F','在终端中查找'],
+    ['Ctrl+Shift+C','复制选中文本'],['Ctrl+Shift+V','粘贴'],
+    ['Alt+Shift++','垂直分屏'],['Alt+Shift+-','水平分屏'],
+    ['F11','全屏切换'],['Ctrl+Plus','放大字体'],['Ctrl+Minus','缩小字体'],
+    ['Ctrl+0','重置缩放'],['Tab','命令 / 路径自动补全'],['Ctrl+C','中断当前命令']
+  ]}
+];
+
+/* ============ 持久化 ============ */
+const K_FAV = 'shortcutHub.favs.v1';
+const K_CUSTOM = 'shortcutHub.custom.v1';
+const K_THEME = 'shortcutHub.theme.v1';
+const K_COMPACT = 'shortcutHub.compact.v1';
+const K_FOLD = 'shortcutHub.folded.v1';
+function load(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
+function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+let favs = new Set(Array.isArray(load(K_FAV, [])) ? load(K_FAV, []) : []);
+let customs = Array.isArray(load(K_CUSTOM, [])) ? load(K_CUSTOM, []) : [];
+let compact = !!load(K_COMPACT, false);
+let foldedRaw = load(K_FOLD, []);
+let collapsed = new Set(Array.isArray(foldedRaw) ? foldedRaw : []);
+let curApp = '__all__';
+let favOnly = false;
+let editingId = null;
+let rendered = [];
+
+const groupColor = {};
+GROUPS.forEach(g => groupColor[g.name] = g.color);
+
+function allEntries() {
+  const list = [];
+  GROUPS.forEach((g, gi) => g.items.forEach((it, ii) => list.push({
+    id: 'b' + gi + '-' + ii, app: g.name, color: g.color, keys: it[0], desc: it[1],
+    kind: g.kind || 'keys', custom: false
+  })));
+  customs.forEach(c => list.push({
+    id: c.id, app: c.app, color: groupColor[c.app] || '#9aa6b6', keys: c.keys, desc: c.desc,
+    kind: groupColor[c.app] ? (GROUPS.find(g => g.name === c.app).kind || 'keys') : 'keys', custom: true
+  }));
+  return list;
+}
+
+/* ============ 工具函数 ============ */
+const MAP = { '⌘':'cmd','⌥':'alt','⇧':'shift','⌃':'ctrl','↵':'enter','⌫':'backspace','⎋':'esc','␣':'space','↑':'up','↓':'down','←':'left','→':'right' };
+function norm(s) {
+  return String(s).toLowerCase().replace(/[⌘⌥⇧⌃↵⌫⎋␣↑↓←→]/g, c => MAP[c] || c).replace(/[\s+]/g, '');
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function hl(text, terms) {
+  const raw = esc(text);
+  const ts = terms.map(t => esc(t)).filter(Boolean).sort((a,b) => b.length - a.length);
+  if (!ts.length) return raw;
+  const re = new RegExp('(' + ts.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'ig');
+  return raw.replace(re, '<mark>$1</mark>');
+}
+function keysHtml(keys, kind, terms) {
+  if (kind === 'cmd') return '<code class="cmd">' + hl(keys, terms) + '</code>';
+  const parts = keys.split('+');
+  const body = parts.map((p, i) => (i ? '<span class="plus">+</span>' : '') + '<kbd>' + hl(p.trim(), terms) + '</kbd>').join('');
+  return '<div class="keys">' + body + '</div>';
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1500);
+}
+function copy(text) {
+  const done = () => toast('已复制：' + (text.length > 42 ? text.slice(0, 42) + '…' : text));
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+  } else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请手动选择'); }
+  document.body.removeChild(ta);
+}
+
+/* ============ 渲染 ============ */
+const $main = document.getElementById('main');
+function render() {
+  const sc = $main.scrollTop;
+  const rawQ = document.getElementById('q').value.trim();
+  const terms = rawQ.split(/\s+/).map(norm).filter(Boolean);
+  const entries = allEntries();
+
+  let list = entries.filter(e => {
+    if (curApp !== '__all__' && e.app !== curApp) return false;
+    if (favOnly && !favs.has(e.id)) return false;
+    if (!terms.length) return true;
+    const hay = norm(e.keys + e.desc + e.app);
+    return terms.every(t => hay.includes(t));
+  });
+
+  rendered = list;
+  const apps = [];
+  entries.forEach(e => { if (!apps.includes(e.app)) apps.push(e.app); });
+  document.getElementById('builtinCount').textContent = GROUPS.reduce((n,g) => n + g.items.length, 0);
+  document.getElementById('customCount').textContent = customs.length;
+  document.getElementById('appList').innerHTML = apps.map(a => '<option value="' + esc(a) + '"></option>').join('');
+
+  const chips = ['<button class="appchip' + (curApp === '__all__' ? ' on' : '') + '" data-app="__all__">全部 <small>' + entries.length + '</small></button>'];
+  apps.forEach(a => {
+    const n = entries.filter(e => e.app === a).length;
+    chips.push('<button class="appchip' + (curApp === a ? ' on' : '') + '" data-app="' + esc(a) + '"><i style="background:' + esc(groupColor[a] || '#9aa6b6') + '"></i>' + esc(a) + ' <small>' + n + '</small></button>');
+  });
+  document.getElementById('apps').innerHTML = chips.join('');
+
+  if (!list.length) {
+    $main.innerHTML = '<div class="empty">没有匹配的快捷键<br><b>换个关键词</b>，或清除筛选条件</div>';
+  } else {
+    const byApp = [];
+    list.forEach(e => {
+      let g = byApp.find(x => x.name === e.app);
+      if (!g) { g = { name: e.app, color: e.color, items: [] }; byApp.push(g); }
+      g.items.push(e);
+    });
+    $main.innerHTML = byApp.map(g => {
+      const allFav = g.items.every(e => favs.has(e.id));
+      const folded = collapsed.has(g.name);
+      return '<section class="group' + (folded ? ' collapsed' : '') + '" data-group="' + esc(g.name) + '">' +
+        '<div class="group-head"><span class="bar" style="background:' + esc(g.color) + '"></span>' +
+        esc(g.name) + '<span class="count">' + g.items.length + ' 条</span>' +
+        '<div class="gacts">' +
+          '<button class="gact" data-act="copy-all" title="复制本组全部快捷键">⧉ 复制全部</button>' +
+          '<button class="gact' + (allFav ? ' on' : '') + '" data-act="fav-all" title="收藏 / 取消收藏本组">' + (allFav ? '★' : '☆') + ' 收藏</button>' +
+          '<button class="gact" data-act="export" title="导出本组为 Markdown">↓ MD</button>' +
+          '<button class="gact" data-act="fold" title="折叠 / 展开本组"><b>▾</b> 折叠</button>' +
+        '</div></div><div class="grid' + (compact ? ' compact' : '') + '">' +
+      g.items.map(e =>
+        '<div class="item' + (favs.has(e.id) ? ' fav' : '') + '" data-id="' + esc(e.id) + '">' +
+          '<div class="item-top">' + keysHtml(e.keys, e.kind, terms) +
+            '<div class="acts">' +
+              '<button class="act star' + (favs.has(e.id) ? ' on' : '') + '" data-act="fav" title="收藏">' + (favs.has(e.id) ? '★' : '☆') + '</button>' +
+              (e.custom ? '<button class="act" data-act="edit" title="编辑">✎</button>' : '') +
+              '<button class="act" data-act="copy" title="复制快捷键">⧉</button>' +
+            '</div></div>' +
+          '<div class="desc">' + hl(e.desc, terms) + (compact ? '' : '<span class="src">· ' + esc(e.app) + '</span>') + '</div>' +
+        '</div>').join('') + '</div></section>';
+    }).join('');
+  }
+  $main.scrollTop = sc;
+  document.getElementById('showCount').textContent = list.length;
+  document.getElementById('filterInfo').textContent =
+    (curApp === '__all__' ? '全部应用' : curApp) + (favOnly ? ' · 仅收藏' : '') + (rawQ ? ' · 搜索「' + rawQ + '」' : '');
+  document.getElementById('favBtn').classList.toggle('on', favOnly);
+  document.getElementById('favBtn').textContent = (favOnly ? '★ 收藏' : '☆ 收藏');
+  document.getElementById('viewBtn').classList.toggle('on', compact);
+  document.getElementById('viewBtn').textContent = compact ? '▤ 网格' : '☰ 紧凑';
+  document.getElementById('clearBtn').style.display = rawQ ? '' : 'none';
+  document.getElementById('clearHint').style.display = rawQ ? 'none' : '';
+}
+
+/* ============ 事件 ============ */
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('clearBtn').onclick = () => { document.getElementById('q').value = ''; render(); document.getElementById('q').focus(); };
+document.getElementById('apps').addEventListener('click', e => {
+  const b = e.target.closest('[data-app]'); if (!b) return;
+  curApp = b.dataset.app; render();
+});
+document.getElementById('favBtn').onclick = () => { favOnly = !favOnly; render(); };
+document.getElementById('viewBtn').onclick = () => { compact = !compact; save(K_COMPACT, compact); render(); };
+$main.addEventListener('click', e => {
+  const gact = e.target.closest('.gact');
+  if (gact) {
+    const group = gact.closest('.group');
+    const name = group.dataset.group;
+    const items = rendered.filter(x => x.app === name);
+    const act = gact.dataset.act;
+    if (act === 'copy-all') {
+      copy(items.map(x => x.keys + '  ' + x.desc).join('\n'));
+    } else if (act === 'fav-all') {
+      const allFav = items.every(x => favs.has(x.id));
+      items.forEach(x => allFav ? favs.delete(x.id) : favs.add(x.id));
+      save(K_FAV, [...favs]); render();
+      toast((allFav ? '已取消收藏' : '已收藏') + '本组 ' + items.length + ' 条');
+    } else if (act === 'export') {
+      const md = ['# ' + name, '', '| 快捷键 | 功能 |', '| --- | --- |']
+        .concat(items.map(x => '| `' + x.keys.replace(/\|/g, '\\|') + '` | ' + x.desc.replace(/\|/g, '\\|') + ' |')).join('\n');
+      const blob = new Blob(['\ufeff' + md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = '快捷指令_' + name + '.md'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      toast('已导出 ' + name + ' · ' + items.length + ' 条');
+    } else if (act === 'fold') {
+      collapsed.has(name) ? collapsed.delete(name) : collapsed.add(name);
+      save(K_FOLD, [...collapsed]); render();
+    }
+    return;
+  }
+  const actBtn = e.target.closest('[data-act]');
+  const item = e.target.closest('.item');
+  if (!item) return;
+  const entry = rendered.find(x => x.id === item.dataset.id);
+  if (!entry) return;
+  if (actBtn) {
+    const act = actBtn.dataset.act;
+    if (act === 'fav') {
+      favs.has(entry.id) ? favs.delete(entry.id) : favs.add(entry.id);
+      save(K_FAV, [...favs]); render();
+    } else if (act === 'copy') copy(entry.keys);
+    else if (act === 'edit') openEdit(entry);
+    return;
+  }
+  copy(entry.keys);
+});
+
+/* 弹窗 */
+const editMask = document.getElementById('editMask');
+function openEdit(entry) {
+  editingId = entry ? entry.id : null;
+  document.getElementById('editTitle').textContent = entry ? '编辑自定义快捷键' : '添加自定义快捷键';
+  document.getElementById('fApp').value = entry ? entry.app : (curApp !== '__all__' && !groupColor[curApp] ? curApp : '');
+  document.getElementById('fKeys').value = entry ? entry.keys : '';
+  document.getElementById('fDesc').value = entry ? entry.desc : '';
+  document.getElementById('delBtn').style.display = entry ? '' : 'none';
+  editMask.classList.add('on');
+  setTimeout(() => document.getElementById('fKeys').focus(), 30);
+}
+function closeEdit() { editMask.classList.remove('on'); editingId = null; }
+document.getElementById('addBtn').onclick = () => openEdit(null);
+document.getElementById('cancelBtn').onclick = closeEdit;
+document.getElementById('delBtn').onclick = () => {
+  if (!editingId) return;
+  customs = customs.filter(c => c.id !== editingId);
+  favs.delete(editingId); save(K_CUSTOM, customs); save(K_FAV, [...favs]);
+  closeEdit(); render(); toast('已删除');
+};
+document.getElementById('saveBtn').onclick = () => {
+  const app = document.getElementById('fApp').value.trim();
+  const keys = document.getElementById('fKeys').value.trim();
+  const desc = document.getElementById('fDesc').value.trim();
+  if (!app || !keys || !desc) { toast('三项都需要填写'); return; }
+  if (editingId) {
+    const c = customs.find(x => x.id === editingId);
+    if (c) { c.app = app; c.keys = keys; c.desc = desc; }
+  } else {
+    customs.push({ id: 'c' + Date.now() + Math.random().toString(36).slice(2, 6), app, keys, desc });
+  }
+  save(K_CUSTOM, customs); closeEdit(); render(); toast('已保存');
+};
+editMask.addEventListener('click', e => { if (e.target === editMask) closeEdit(); });
+
+const helpMask = document.getElementById('helpMask');
+document.getElementById('helpBtn').onclick = () => helpMask.classList.add('on');
+document.getElementById('helpClose').onclick = () => helpMask.classList.remove('on');
+helpMask.addEventListener('click', e => { if (e.target === helpMask) helpMask.classList.remove('on'); });
+
+document.getElementById('themeBtn').onclick = () => {
+  const cur = document.documentElement.dataset.theme;
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next; save(K_THEME, next);
+};
+
+/* 快捷键 */
+document.addEventListener('keydown', e => {
+  const inField = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+  if (e.key === 'Escape') {
+    if (helpMask.classList.contains('on')) { helpMask.classList.remove('on'); return; }
+    if (editMask.classList.contains('on')) { closeEdit(); return; }
+    if (inField && document.activeElement.id === 'q') { document.getElementById('q').value = ''; render(); }
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault(); document.getElementById('q').focus(); document.getElementById('q').select(); return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'c' && !inField) {
+    e.preventDefault();
+    const md = ['| 应用 | 快捷键 | 功能 |', '| --- | --- | --- |']
+      .concat(rendered.map(x => '| ' + x.app + ' | `' + x.keys.replace(/\|/g, '\\|') + '` | ' + x.desc + ' |')).join('\n');
+    copy(md); return;
+  }
+  if (e.altKey && !inField && !e.ctrlKey && !e.metaKey) {
+    if (e.key.toLowerCase() === 'f') { e.preventDefault(); favOnly = !favOnly; render(); return; }
+    if (e.key.toLowerCase() === 'v') { e.preventDefault(); compact = !compact; save(K_COMPACT, compact); render(); return; }
+    if (/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+      const apps = [];
+      allEntries().forEach(x => { if (!apps.includes(x.app)) apps.push(x.app); });
+      curApp = e.key === '0' ? '__all__' : (apps[Number(e.key) - 1] || '__all__');
+      render(); return;
+    }
+  }
+  if (e.key === '/' && !inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault(); document.getElementById('q').focus(); return;
+  }
+  if (e.key === '?' && !inField) { e.preventDefault(); helpMask.classList.add('on'); }
+});
+
+/* 初始化 */
+document.documentElement.dataset.theme = load(K_THEME, 'dark') === 'light' ? 'light' : 'dark';
+render();
+</script>
+</body>
+</html>
