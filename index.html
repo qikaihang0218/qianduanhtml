@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>前端工具集 · HTML Tools</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234c8dff'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E2%89%A1%3C/text%3E%3C/svg%3E">
-<meta name="description" content="25 个纯前端单文件 HTML 工具：格式化、编码、正则、文本、数据、设计、时间、学习等，全部在浏览器本地运行。">
+<meta name="description" content="26 个纯前端单文件 HTML 工具：格式化、编码、正则、文本、数据、设计、运维、时间、学习等，全部在浏览器本地运行。">
 <style>
   :root{
     --bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;
@@ -159,7 +159,7 @@
 </div>
 
 <footer>
-  <b>前端工具集</b> · 25 个单文件 HTML 工具<br>
+  <b>前端工具集</b> · 26 个单文件 HTML 工具<br>
   所有工具均可离线使用（动态离子选择器需要联网获取天气与定位）· 收藏与使用记录仅保存在本机浏览器
 </footer>
 <div class="toast" id="toast"></div>
@@ -175,6 +175,7 @@ const TOOLS = [
   {n:'快捷指令速查卡',f:'快捷指令速查卡.html',c:'开发工具',i:'⌨',col:'#4c8dff',d:'16 组 500+ 条快捷键：系统 / IDE / 编辑器 / 浏览器 / 终端，支持搜索、筛选、收藏、自定义与整组操作',t:['快捷键','IDEA','Vim'],new:1},
   {n:'文本行处理工坊',f:'文本行处理工坊.html',c:'文本工具',i:'≡',col:'#9b7bff',d:'28 种行操作：去重 / 排序 / 变换 / 过滤 / 分割合并，100 步撤销、实时统计、拖入文件',t:['文本','去重','排序'],new:1},
   {n:'CSV 数据工作台',f:'CSV数据工作台.html',c:'数据工具',i:'▦',col:'#57c26b',d:'RFC4180 解析器（引号内逗号 / 换行），点表头排序、全列筛选、JSON 互转与导出',t:['CSV','数据','JSON'],new:1},
+  {n:'网络运维全能工具箱',f:'网络运维全能工具箱.html',c:'运维工具',i:'⌘',col:'#4c8dff',d:'12 模块：IP/CIDR 计算、子网划分、归属判断、CIDR 聚合、IPv4/IPv6 转换、掩码 / 端口 / MAC 速查、命令生成、传输估算、DNS / HTTP / URL 速查',t:['IP','CIDR','运维'],new:1},
 
   // 设计辅助
   {n:'DeepSeek 颜色选择器',f:'DeepSeek-颜色选择器HTML代码.html',c:'设计辅助',i:'◐',col:'#f27bb5',d:'颜色与渐变选择器：自定义色标、实时预览与一键复制 CSS',t:['颜色','渐变']},
@@ -205,7 +206,7 @@ const TOOLS = [
   {n:'储物间导航',f:'储物间导航.html',c:'导航页',i:'⌂',col:'#8b93a1',d:'森系储物间导航：个人收藏与常用链接聚合入口',t:['导航','收藏']}
 ];
 
-const CATS = ['全部','常用','最近使用','开发工具','文本工具','数据工具','设计辅助','实用工具','特效工作台','安全工具','学习工具','语言工具','时间工具','阅读工具','音乐播放','图片工具','写作工具','生成器','导航页'];
+const CATS = ['全部','常用','最近使用','开发工具','文本工具','数据工具','运维工具','设计辅助','实用工具','特效工作台','安全工具','学习工具','语言工具','时间工具','阅读工具','音乐播放','图片工具','写作工具','生成器','导航页'];
 
 /* ============ 状态 ============ */
 const K_FAV = 'toolhub.favs.v1', K_RECENT = 'toolhub.recent.v1', K_THEME = 'toolhub.theme.v1';

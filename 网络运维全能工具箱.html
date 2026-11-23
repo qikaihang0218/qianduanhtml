@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网络运维全能工具箱 · NetOps Toolkit</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234c8dff'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E2%8C%98%3C/text%3E%3C/svg%3E">
+<meta name="description" content="纯前端网络运维工具：IP/CIDR 计算、子网划分、归属判断、地址转换、端口与 MAC 查询、命令生成、传输估算。">
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76;--shadow:0 8px 24px rgba(0,0,0,.24)}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42;--shadow:0 8px 24px rgba(30,50,80,.10)}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:hidden;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .mono,input,select,textarea,pre,code{font-family:"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  button,input,select,textarea{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:6px 10px;font-size:12px;outline:0}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  button{cursor:pointer}button:hover{border-color:var(--accent)}
+  button.primary{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}
+  html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}
+  button.icon{padding:4px 9px;font-size:13px}
+
+  .titlebar{display:flex;align-items:center;gap:10px;height:44px;padding:0 13px;background:var(--bg2);border-bottom:1px solid var(--line)}
+  .logo{width:24px;height:24px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  .chip{font-size:11px;color:var(--dim);padding:3px 10px;border:1px solid var(--line);border-radius:20px}
+
+  .tabs{display:flex;flex-wrap:wrap;gap:3px;padding:7px 12px;background:var(--bg2);border-bottom:1px solid var(--line);flex:none}
+  .tabs button{border:1px solid transparent;background:transparent;color:var(--dim);border-radius:6px;padding:5px 11px;font-size:12px}
+  .tabs button:hover{background:var(--bg3);color:var(--fg)}
+  .tabs button.on{background:var(--bg3);border-color:var(--line);color:var(--accent);font-weight:600}
+
+  main{flex:1;overflow:auto;padding:0}
+  .panel{display:none;max-width:1180px;margin:0 auto;padding:18px 18px 50px}
+  .panel.on{display:block}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:15px 17px;margin-bottom:12px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--accent)}
+  .hint{color:var(--dim);font-size:11.5px;line-height:1.8}
+  .hint b{color:var(--fg);font-weight:600}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+  .row label{color:var(--dim);font-size:12px}
+  .row input[type=text]{min-width:150px}
+  .grow{flex:1;min-width:140px}
+  textarea{width:100%;min-height:92px;resize:vertical;line-height:1.7}
+  .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+  .kv .cell{background:var(--bg3);border:1px solid var(--line);border-radius:7px;padding:9px 11px}
+  .kv .cell label{display:block;color:var(--dim);font-size:10.5px;margin-bottom:3px}
+  .kv .cell b{font-size:13px;font-weight:600;word-break:break-all}
+  .kv .cell b.hit{color:var(--hit)}.kv .cell b.ok{color:var(--ok)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:500;font-size:11px;position:sticky;top:0;background:var(--bg2)}
+  tr:hover td{background:var(--bg3)}
+  td.mono,th.mono{font-family:Consolas,monospace}
+  .tablewrap{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:7px}
+  pre{background:var(--bg3);border:1px solid var(--line);border-radius:7px;padding:11px 13px;overflow:auto;font-size:12px;line-height:1.7;margin:0;white-space:pre-wrap;word-break:break-all}
+  .tag{display:inline-block;font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-right:4px}
+  .tag.ok{color:var(--ok);border-color:var(--ok)}.tag.err{color:var(--err);border-color:var(--err)}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+
+  footer{flex:none;height:27px;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--bg2);border-top:1px solid var(--line);color:var(--dim);font-size:11px}
+  footer b{color:var(--fg);font-family:Consolas,monospace}
+  .toast{position:fixed;bottom:38px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:8px 16px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+  .mask.on{display:flex}
+  .modal{background:var(--bg2);border:1px solid var(--line);border-radius:11px;width:min(500px,100%);padding:18px 20px;box-shadow:var(--shadow)}
+  .modal h2{margin:0 0 12px;font-size:15px}
+  .modal p{color:var(--dim);font-size:12px;line-height:1.9;margin:0 0 10px}
+  .modal b{color:var(--fg)}
+
+  @media(max-width:640px){
+    .titlebar .sub,.titlebar .chip{display:none}
+    .panel{padding:12px 10px 40px}
+    .tabs{padding:6px 8px}
+    .tabs button{padding:4px 8px;font-size:11px}
+    .kv{grid-template-columns:1fr}
+    .tablewrap{max-height:340px}
+  }
+</style>
+</head>
+<body style="display:flex;flex-direction:column">
+<header class="titlebar">
+  <div class="logo">⌘</div>
+  <h1>网络运维全能工具箱</h1>
+  <span class="sub">NetOps Toolkit</span>
+  <span class="sp"></span>
+  <span class="chip">12 模块 · 纯本地</span>
+  <button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button>
+  <button class="icon" id="themeBtn" title="切换亮/暗主题">◐</button>
+  <button class="icon" id="helpBtn" title="使用说明 (?)">?</button>
+</header>
+<div class="tabs" id="tabs"></div>
+
+<main>
+  <!-- 1 子网计算 -->
+  <section class="panel on" id="p-cidr">
+    <div class="card">
+      <h3>IP / CIDR 子网计算</h3>
+      <div class="row">
+        <label>IP 或 CIDR</label>
+        <input type="text" class="grow mono" id="cidrIn" value="192.168.1.100/24" spellcheck="false">
+        <button class="primary" id="cidrBtn">计算</button>
+      </div>
+      <div class="hint">支持 <b>192.168.1.100/24</b> 或 <b>192.168.1.100 255.255.255.0</b> 两种写法；/31、/32 按 RFC 3021 处理。</div>
+    </div>
+    <div class="card"><h3>计算结果</h3><div class="kv" id="cidrOut"></div></div>
+    <div class="card">
+      <h3>子网划分</h3>
+      <div class="row">
+        <label>新前缀长度</label>
+        <input type="text" class="mono" id="subNewPrefix" value="26" style="width:70px" spellcheck="false">
+        <button id="subBtn">划分子网</button>
+        <span class="hint">前缀需大于当前值；最多列出 256 个子网</span>
+      </div>
+      <div class="tablewrap" id="subOut"></div>
+    </div>
+  </section>
+
+  <!-- 2 归属判断 -->
+  <section class="panel" id="p-belong">
+    <div class="card">
+      <h3>IP 归属判断（最长前缀匹配）</h3>
+      <div class="row"><label>目标 IP</label><input type="text" class="grow mono" id="belongIp" value="192.168.1.66" spellcheck="false"></div>
+      <div class="row"><label>网段列表（每行一个 CIDR）</label></div>
+      <textarea class="mono" id="belongNets" spellcheck="false">192.168.0.0/16
+192.168.1.0/24
+192.168.1.64/26
+10.0.0.0/8</textarea>
+      <div class="row" style="margin-top:10px"><button class="primary" id="belongBtn">判断归属</button></div>
+    </div>
+    <div class="card"><h3>匹配结果</h3><div id="belongOut"></div></div>
+  </section>
+
+  <!-- 3 CIDR 聚合 -->
+  <section class="panel" id="p-agg">
+    <div class="card">
+      <h3>CIDR 聚合（求超网）</h3>
+      <div class="hint">输入多个网段，贪心合并相邻可聚合网段，输出覆盖它们的最小网段集合。</div>
+      <textarea class="mono" id="aggIn" style="margin-top:10px" spellcheck="false">192.168.0.0/24
+192.168.1.0/24
+192.168.2.0/24
+192.168.3.0/24
+10.1.0.0/16</textarea>
+      <div class="row" style="margin-top:10px"><button class="primary" id="aggBtn">聚合</button></div>
+    </div>
+    <div class="card"><h3>聚合结果</h3><div id="aggOut"></div></div>
+  </section>
+
+  <!-- 4 地址转换 -->
+  <section class="panel" id="p-conv">
+    <div class="card">
+      <h3>IPv4 表示法转换</h3>
+      <div class="row"><label>点分十进制</label><input type="text" class="grow mono" id="v4In" value="192.168.1.1" spellcheck="false"><button id="v4Btn">转换</button></div>
+      <div class="hint">也可在整数框输入 <b>3232235777</b>、<b>0xC0A80101</b> 或 <b>0b11000000...</b> 反向转换。</div>
+      <div class="row" style="margin-top:8px"><label>整数 / 十六进制 / 二进制</label><input type="text" class="grow mono" id="v4Num" spellcheck="false"><button id="v4RevBtn">反向转换</button></div>
+    </div>
+    <div class="card"><h3>IPv4 结果</h3><div class="kv" id="v4Out"></div></div>
+    <div class="card">
+      <h3>IPv6 缩写 / 展开</h3>
+      <div class="row"><label>IPv6 地址</label><input type="text" class="grow mono" id="v6In" value="2001:0db8:0000:0000:0000:ff00:0042:8329" spellcheck="false"><button id="v6Btn">规范化</button></div>
+    </div>
+    <div class="card"><h3>IPv6 结果</h3><div class="kv" id="v6Out"></div></div>
+  </section>
+
+  <!-- 5 掩码速查 -->
+  <section class="panel" id="p-mask">
+    <div class="card">
+      <h3>子网掩码速查表 /0 – /32</h3>
+      <div class="hint">点击任意行，把该掩码填入「子网计算」输入框的 CIDR 前缀。</div>
+      <div class="tablewrap" id="maskOut" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- 6 端口速查 -->
+  <section class="panel" id="p-port">
+    <div class="card">
+      <h3>常用端口速查</h3>
+      <div class="row">
+        <input type="text" class="grow" id="portQ" placeholder="搜索端口、服务或说明…">
+        <select id="portProto"><option value="">全部协议</option><option>TCP</option><option>UDP</option><option>TCP/UDP</option></select>
+      </div>
+    </div>
+    <div class="card"><div class="tablewrap" id="portOut"></div></div>
+  </section>
+
+  <!-- 7 MAC 工具 -->
+  <section class="panel" id="p-mac">
+    <div class="card">
+      <h3>MAC 地址解析</h3>
+      <div class="row"><label>MAC 地址</label><input type="text" class="grow mono" id="macIn" value="00:0C:29:1A:2B:3C" spellcheck="false"><button id="macBtn">解析</button></div>
+      <div class="hint">支持冒号、横杠、点分、无分隔符 12 位十六进制写法。厂商库为<b>精简离线示例表</b>，非完整 OUI 数据库。</div>
+    </div>
+    <div class="card"><h3>解析结果</h3><div class="kv" id="macOut"></div></div>
+    <div class="card"><h3>OUI 离线表（部分）</h3><div class="tablewrap" id="ouiOut"></div></div>
+  </section>
+
+  <!-- 8 命令生成 -->
+  <section class="panel" id="p-cmd">
+    <div class="card">
+      <h3>网络命令生成器</h3>
+      <div class="row">
+        <label>平台</label><select id="cmdOs"><option>Windows</option><option>Linux</option><option>macOS</option></select>
+        <label>命令</label><select id="cmdType"></select>
+      </div>
+      <div class="row">
+        <label>目标 / 参数</label><input type="text" class="grow mono" id="cmdHost" value="example.com" spellcheck="false">
+        <input type="text" class="mono" id="cmdArg" value="80" style="width:90px" spellcheck="false">
+        <button class="primary" id="cmdBtn">生成</button>
+      </div>
+      <div class="hint">右侧参数框含义随命令变化：ping=次数、nslookup/dig=记录类型、telnet/ssh=端口、curl=超时秒数。</div>
+    </div>
+    <div class="card"><h3>生成的命令</h3><pre id="cmdOut">—</pre><div class="btns" style="margin-top:10px"><button id="cmdCopy">复制命令</button></div></div>
+  </section>
+
+  <!-- 9 传输估算 -->
+  <section class="panel" id="p-speed">
+    <div class="card">
+      <h3>文件传输时间估算</h3>
+      <div class="row">
+        <label>文件大小</label><input type="text" class="mono" id="spSize" value="2" style="width:90px" spellcheck="false">
+        <select id="spSizeUnit"><option>MB</option><option>KB</option><option>GB</option><option>TB</option></select>
+        <label>带宽</label><input type="text" class="mono" id="spBw" value="100" style="width:90px" spellcheck="false">
+        <select id="spBwUnit"><option>Mbps</option><option>MBps</option><option>Gbps</option></select>
+        <label>有效率</label><input type="text" class="mono" id="spEff" value="85" style="width:60px" spellcheck="false"><label>%</label>
+        <button class="primary" id="spBtn">估算</button>
+      </div>
+      <div class="hint">Mbps = 兆比特/秒，MBps = 兆字节/秒。有效率默认 85%，用于折算协议开销与实际链路波动。</div>
+    </div>
+    <div class="card"><h3>估算结果</h3><div class="kv" id="spOut"></div></div>
+  </section>
+
+  <!-- 10 DNS 速查 -->
+  <section class="panel" id="p-dns">
+    <div class="card"><h3>DNS 记录类型速查</h3><div class="tablewrap" id="dnsOut"></div></div>
+    <div class="card"><h3>公共 DNS（仅作参考，不发起请求）</h3><div class="tablewrap" id="pdnsOut"></div></div>
+  </section>
+
+  <!-- 11 HTTP 状态码 -->
+  <section class="panel" id="p-http">
+    <div class="card">
+      <h3>HTTP 状态码速查</h3>
+      <div class="row"><input type="text" class="grow" id="httpQ" placeholder="搜索状态码或含义，如 404 / 重定向 / 网关…"></div>
+    </div>
+    <div class="card"><div class="tablewrap" id="httpOut"></div></div>
+  </section>
+
+  <!-- 12 URL 解析 -->
+  <section class="panel" id="p-url">
+    <div class="card">
+      <h3>URL 结构解析</h3>
+      <div class="row"><input type="text" class="grow mono" id="urlIn" value="https://user:pass@example.com:8443/path/to/page?q=1&amp;q=2&amp;lang=zh#section2" spellcheck="false"><button class="primary" id="urlBtn">解析</button></div>
+    </div>
+    <div class="card"><h3>组成成分</h3><div class="kv" id="urlOut"></div></div>
+    <div class="card"><h3>查询参数</h3><div class="tablewrap" id="urlParamOut"></div></div>
+  </section>
+</main>
+
+<footer>
+  <span>网络运维全能工具箱 · 全部计算在浏览器本地完成</span><span class="sp"></span>
+  <span>当前模块 <b id="footMod">子网计算</b></span>
+</footer>
+<div class="toast" id="toast"></div>
+<div class="mask" id="helpMask"><div class="modal">
+  <h2>使用说明</h2>
+  <p>本工具箱共 12 个模块，覆盖 IP 子网计算、归属判断、CIDR 聚合、地址转换、掩码 / 端口 / MAC 速查、命令生成、传输估算、DNS / HTTP 速查与 URL 解析。</p>
+  <p><b>零网络请求</b>：所有计算均在本机浏览器完成，不上传任何输入内容。命令生成器只生成文本，<b>不会执行</b>命令。</p>
+  <p>常用快捷键：<b>Alt+1~9</b> 切换前 9 个模块，<b>?</b> 打开/关闭本说明，<b>Esc</b> 关闭说明。</p>
+  <div class="btns" style="justify-content:flex-end;margin-top:16px"><button class="primary" id="helpClose">知道了</button></div>
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K_THEME = 'netops.theme.v1';
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1500);}
+function copy(text){
+  const done=()=>toast('已复制：'+(text.length>40?text.slice(0,40)+'…':text));
+  if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(text).then(done,()=>fallbackCopy(text,done));
+  else fallbackCopy(text,done);
+}
+function fallbackCopy(text,done){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){toast('复制失败，请手动选择');}
+  document.body.removeChild(ta);
+}
+function cell(label,value,cls){return '<div class="cell"><label>'+esc(label)+'</label><b class="'+(cls||'')+'">'+esc(value)+'</b></div>';}
+function table(head,rows){return '<table><thead><tr>'+head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';}
+
+/* ============ IPv4 / CIDR 核心 ============ */
+function ipToNum(ip){
+  const p=String(ip).trim().split('.');
+  if(p.length!==4)return null;
+  let n=0;
+  for(const x of p){if(!/^\d{1,3}$/.test(x))return null;const v=+x;if(v>255)return null;n=(n<<8)|v;}
+  return n>>>0;
+}
+function numToIp(n){n=n>>>0;return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.');}
+function prefixToMask(p){
+  if(p===0)return '0.0.0.0';
+  return numToIp((0xFFFFFFFF<<(32-p))>>>0);
+}
+function maskToPrefix(m){
+  const n=ipToNum(m);if(n===null)return null;
+  const inv=(~n)>>>0;
+  if((inv&(inv+1))!==0)return null;
+  let bits=0,t=n;while(t){bits+=t&1;t=t>>>1;}
+  return bits;
+}
+function parseCidr(s){
+  const m=String(s).trim().match(/^(\d{1,3}(?:\.\d{1,3}){3})\s*(?:\/|\s+)(\d{1,2}|(?:\d{1,3}\.){3}\d{1,3})$/);
+  if(!m)return null;
+  const ip=ipToNum(m[1]);if(ip===null)return null;
+  let p;
+  if(m[2].indexOf('.')>=0){p=maskToPrefix(m[2]);if(p===null)return null;}
+  else{p=+m[2];if(p<0||p>32)return null;}
+  const mask=p===0?0:(0xFFFFFFFF<<(32-p))>>>0;
+  const net=(ip&mask)>>>0;
+  const broadcast=(net|(~mask>>>0))>>>0;
+  const total=Math.pow(2,32-p);
+  const usable=p>=31?total:total-2;
+  return {ip,net,mask,p,broadcast,total,usable};
+}
+const SPECIAL = [
+  ['0.0.0.0/8','当前网络'],['10.0.0.0/8','私网 A 类 (RFC1918)'],['100.64.0.0/10','CGNAT (RFC6598)'],
+  ['127.0.0.0/8','回环地址'],['169.254.0.0/16','链路本地'],['172.16.0.0/12','私网 B 类 (RFC1918)'],
+  ['192.0.0.0/24','IETF 协议分配'],['192.0.2.0/24','TEST-NET-1'],['192.168.0.0/16','私网 C 类 (RFC1918)'],
+  ['198.18.0.0/15','基准测试'],['198.51.100.0/24','TEST-NET-2'],['203.0.113.0/24','TEST-NET-3'],
+  ['224.0.0.0/4','组播'],['240.0.0.0/4','保留']
+];
+function ipType(ip){
+  const n=ipToNum(ip);if(n===null)return '—';
+  if(n===4294967295)return '受限广播';
+  for(const [cidr,label] of SPECIAL){
+    const r=parseCidr(cidr);
+    if(((n&r.mask)>>>0)===r.net)return label;
+  }
+  return '公网地址';
+}
+function ipBinary(ip){const n=ipToNum(ip);if(n===null)return '—';return numToIp(n).split('.').map(x=>(+x).toString(2).padStart(8,'0')).join('.');}
+function ipHex(ip){const n=ipToNum(ip);return n===null?'—':'0x'+(n>>>0).toString(16).toUpperCase().padStart(8,'0');}
+
+function renderCidr(){
+  const r=parseCidr($('cidrIn').value);
+  if(!r){$('cidrOut').innerHTML='<div class="cell"><label>输入无效</label><b class="hit">请检查 IP 与前缀格式</b></div>';return;}
+  const net=r.net,bc=r.broadcast;
+  const first=p>=31?net:(net+1)>>>0,last=p>=31?bc:(bc-1)>>>0;
+  $('cidrOut').innerHTML=[
+    cell('输入 IP',numToIp(r.ip)),
+    cell('网络地址',numToIp(net),'ok'),
+    cell('广播地址',numToIp(bc),'hit'),
+    cell('子网掩码',prefixToMask(r.p)),
+    cell('通配符掩码',numToIp((~r.mask)>>>0)),
+    cell('前缀长度','/'+r.p),
+    cell('可用 IP 范围',numToIp(first)+' – '+numToIp(last)),
+    cell('可用主机数',r.usable.toLocaleString('en-US')),
+    cell('地址总数',r.total.toLocaleString('en-US')),
+    cell('掩码二进制',(r.p===0?'0'.repeat(32):(0xFFFFFFFF<<(32-r.p)>>>0).toString(2).padStart(32,'0')).replace(/(.{8})/g,'$1 ').trim()),
+    cell('IP 类型',ipType(numToIp(r.ip))),
+    cell('网络类',r.p>=8&&r.p<=30?'可划分':'单网段')
+  ].join('');
+}
+function subnetSplit(){
+  const r=parseCidr($('cidrIn').value);
+  const np=parseInt($('subNewPrefix').value,10);
+  if(!r||!Number.isInteger(np)||np<=r.p||np>32){toast('新前缀需为大于当前前缀的整数（≤32）');return;}
+  const count=Math.pow(2,np-r.p);
+  const size=Math.pow(2,32-np);
+  const rows=[];
+  for(let i=0;i<Math.min(count,256);i++){
+    const n=(r.net+i*size)>>>0;
+    const b=(n+size-1)>>>0;
+    rows.push(['<span class="mono">'+(i+1)+'</span>','<span class="mono">'+numToIp(n)+'/'+np+'</span>','<span class="mono">'+numToIp((n+1)>>>0)+' – '+numToIp((b-1)>>>0)+'</span>','<span class="mono">'+(size<=2?size:size-2).toLocaleString('en-US')+'</span>']);
+  }
+  if(count>256)rows.push(['…','<span class="hint">仅显示前 256 个，共 '+count.toLocaleString('en-US')+' 个</span>','','']);
+  $('subOut').innerHTML=table(['#','子网','可用范围','可用主机'],rows);
+}
+
+/* ============ 归属判断 ============ */
+function belong(){
+  const ip=$('belongIp').value.trim();
+  if(ipToNum(ip)===null){toast('目标 IP 格式无效');return;}
+  const nets=$('belongNets').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(parseCidr).filter(Boolean);
+  if(!nets.length){toast('请至少输入一个有效 CIDR 网段');return;}
+  nets.sort((a,b)=>b.p-a.p);
+  const hit=nets.find(r=>((ipToNum(ip)&r.mask)>>>0)===r.net);
+  if(!hit){$('belongOut').innerHTML='<pre>未匹配任何网段</pre>';return;}
+  $('belongOut').innerHTML='<div class="kv">'+
+    cell('目标 IP',ip)+cell('命中网段',numToIp(hit.net)+'/'+hit.p,'ok')+
+    cell('子网掩码',prefixToMask(hit.p))+cell('前缀长度','/'+hit.p,'hit')+
+    cell('网络地址',numToIp(hit.net))+cell('广播地址',numToIp(hit.broadcast))+'</div>'+
+    '<div class="hint" style="margin-top:10px">共检测 '+nets.length+' 个网段，按最长前缀优先匹配。</div>';
+}
+
+/* ============ CIDR 聚合 ============ */
+function aggregateCidrs(list){
+  const out=list.slice().sort((a,b)=>a.net-b.net||a.p-b.p);
+  let changed=true,guard=0;
+  while(changed&&guard++<200){
+    changed=false;
+    for(let i=0;i<out.length-1;i++){
+      const a=out[i],b=out[i+1];
+      if(a.p===b.p&&a.p>0){
+        const size=4294967296/Math.pow(2,a.p);
+        if(b.net===(a.net+size)&&(a.net%(size*2))===0){
+          out[i]={net:a.net,p:a.p-1};out.splice(i+1,1);changed=true;break;
+        }
+      }
+    }
+  }
+  return out;
+}
+function aggregate(){
+  const arr=$('aggIn').value.split(/[\r\n,;]+/).map(x=>x.trim()).filter(Boolean).map(parseCidr).filter(Boolean).map(r=>({net:r.net,p:r.p}));
+  if(!arr.length){toast('请输入至少一个有效 CIDR');return;}
+  const out=aggregateCidrs(arr);
+  $('aggOut').innerHTML=table(['#','聚合后网段','网络地址','广播地址','主机数'],
+    out.map((r,i)=>['<span class="mono">'+(i+1)+'</span>','<span class="mono">'+numToIp(r.net)+'/'+r.p+'</span>',
+      '<span class="mono">'+numToIp(r.net)+'</span>','<span class="mono">'+numToIp((r.net+Math.pow(2,32-r.p)-1)>>>0)+'</span>',
+      '<span class="mono">'+Math.pow(2,32-r.p).toLocaleString('en-US')+'</span>']))
+    +'<div class="hint" style="margin-top:8px">输入 '+arr.length+' 个源网段（无效项已忽略）→ 输出 '+out.length+' 个聚合网段。</div>';
+}
+
+/* ============ IPv4 / IPv6 转换 ============ */
+function conv4(){
+  const n=ipToNum($('v4In').value);
+  if(n===null){$('v4Out').innerHTML=cell('输入无效','请检查 IPv4 格式','hit');return;}
+  $('v4Num').value=String(n);
+  $('v4Out').innerHTML=[cell('点分十进制',numToIp(n),'ok'),cell('无符号整数',String(n)),
+    cell('十六进制',ipHex(numToIp(n)),'hit'),cell('二进制 32 位',ipBinary(numToIp(n))),
+    cell('按位取反',numToIp((~n)>>>0)),cell('IP 类型',ipType(numToIp(n)))].join('');
+}
+function rev4(){
+  const s=$('v4Num').value.trim();
+  let n=null;
+  if(/^\d+$/.test(s))n=+s;
+  else if(/^0x[0-9a-f]+$/i.test(s))n=parseInt(s,16);
+  else if(/^0b[01]+$/i.test(s))n=parseInt(s.slice(2),2);
+  if(n===null||!Number.isFinite(n)||n<0||n>4294967295){toast('整数需在 0 – 4294967295 之间');return;}
+  $('v4In').value=numToIp(n);conv4();
+}
+function expandV6(s){
+  s=String(s).trim().toLowerCase();
+  if(!s.includes(':'))return null;
+  const lc=s.lastIndexOf(':'),tail=s.slice(lc+1);
+  if(tail.includes('.')){
+    const n=ipToNum(tail);if(n===null)return null;
+    s=s.slice(0,lc+1)+((n>>>16)&65535).toString(16)+':'+(n&65535).toString(16);
+  }
+  if(s.startsWith('::'))s='0'+s;
+  if(s.endsWith('::'))s=s+'0';
+  const parts=s.split('::');
+  if(parts.length>2)return null;
+  let left=parts[0]?parts[0].split(':'):[];
+  let right=parts.length===2?(parts[1]?parts[1].split(':'):[]):[];
+  if(parts.length===1){left=s.split(':');right=[];}
+  const missing=8-left.length-right.length;
+  if(missing<0)return null;
+  const groups=left.concat(parts.length===2?Array(missing).fill('0'):[],right);
+  if(groups.length!==8||!groups.every(g=>/^[0-9a-f]{1,4}$/.test(g)))return null;
+  return groups.map(g=>g.replace(/^0+(?=[0-9a-f])/,''));
+}
+function compressV6(groups){
+  let bs=-1,bl=0,cs=-1,cl=0;
+  for(let i=0;i<groups.length;i++){
+    if(groups[i]==='0'){
+      if(cs<0){cs=i;cl=1;}else cl++;
+      if(cl>bl){bl=cl;bs=cs;}
+    }else{cs=-1;cl=0;}
+  }
+  if(bl<2)return groups.join(':');
+  return groups.slice(0,bs).join(':')+'::'+groups.slice(bs+bl).join(':');
+}
+function conv6(){
+  const g=expandV6($('v6In').value);
+  if(!g){$('v6Out').innerHTML=cell('输入无效','请检查 IPv6 格式','hit');return;}
+  $('v6Out').innerHTML=[cell('规范展开',g.map(x=>x.padStart(4,'0')).join(':'),'ok'),
+    cell('RFC 5952 压缩',compressV6(g),'hit'),
+    cell('前缀 / 接口标识',g.slice(0,4).map(x=>x.padStart(4,'0')).join(':')+' / '+g.slice(4).map(x=>x.padStart(4,'0')).join(':')),
+    cell('完整组数','8'),cell('零压缩组',g.filter(x=>x==='0').length)].join('');
+}
+
+/* ============ 掩码表 ============ */
+function renderMask(){
+  const rows=[];
+  for(let p=0;p<=32;p++){
+    const total=Math.pow(2,32-p);
+    const usable=p>=31?total:total-2;
+    rows.push(['<span class="mono">/'+p+'</span>','<span class="mono">'+prefixToMask(p)+'</span>',
+      '<span class="mono">'+numToIp((~ipToNum(prefixToMask(p)))>>>0)+'</span>',
+      '<span class="mono">'+usable.toLocaleString('en-US')+'</span>','<button data-mask="'+p+'" style="padding:2px 8px">填入</button>']);
+  }
+  $('maskOut').innerHTML=table(['前缀','子网掩码','通配符掩码','可用主机','操作'],rows);
+}
+$('maskOut').addEventListener('click',e=>{
+  const b=e.target.closest('[data-mask]');if(!b)return;
+  const ip=($('cidrIn').value.split('/')[0]||'192.168.1.1').trim();
+  $('cidrIn').value=ip+'/'+b.dataset.mask;
+  switchTab('cidr');renderCidr();toast('已填入 /'+b.dataset.mask);
+});
+
+/* ============ 端口表 ============ */
+const PORTS = [
+ [20,'TCP','FTP-DATA','文件传输（数据通道）'],[21,'TCP','FTP','文件传输（控制通道）'],[22,'TCP','SSH','安全远程登录'],[23,'TCP','Telnet','明文远程登录'],
+ [25,'TCP','SMTP','简单邮件传输'],[53,'TCP/UDP','DNS','域名解析'],[67,'UDP','DHCP Server','动态主机配置（服务端）'],[68,'UDP','DHCP Client','动态主机配置（客户端）'],
+ [69,'UDP','TFTP','简单文件传输'],[80,'TCP','HTTP','网页服务'],[88,'TCP','Kerberos','网络认证'],[110,'TCP','POP3','邮局协议 v3'],
+ [111,'TCP/UDP','RPC','远程过程调用'],[119,'TCP','NNTP','新闻组传输'],[123,'UDP','NTP','网络时间同步'],[135,'TCP','MS-RPC','微软远程过程调用'],
+ [137,'UDP','NetBIOS-NS','名称服务'],[138,'UDP','NetBIOS-DGM','数据报服务'],[139,'TCP','NetBIOS-SSN','会话服务'],[143,'TCP','IMAP','互联网邮件访问'],
+ [161,'UDP','SNMP','简单网络管理'],[162,'UDP','SNMP Trap','告警通知'],[179,'TCP','BGP','边界网关协议'],[389,'TCP/UDP','LDAP','轻量目录访问'],
+ [443,'TCP','HTTPS','加密网页服务'],[445,'TCP','SMB','文件与打印共享'],[465,'TCP','SMTPS','加密邮件发送'],[500,'UDP','IKE','IPSec 密钥交换'],
+ [514,'TCP','Syslog','系统日志'],[515,'TCP','LPD','打印服务'],[587,'TCP','SMTP Submission','邮件提交'],[631,'TCP/UDP','IPP','互联网打印协议'],
+ [636,'TCP/UDP','LDAPS','加密 LDAP'],[873,'TCP','rsync','文件同步'],[993,'TCP','IMAPS','加密 IMAP'],[995,'TCP','POP3S','加密 POP3'],
+ [1080,'TCP','SOCKS','通用代理'],[1194,'UDP','OpenVPN','VPN 隧道'],[1433,'TCP','MSSQL','SQL Server 数据库'],[1521,'TCP','Oracle','Oracle 数据库'],
+ [1701,'UDP','L2TP','二层隧道协议'],[1723,'TCP','PPTP','点对点隧道协议'],[1883,'TCP','MQTT','物联网消息传输'],[2049,'TCP/UDP','NFS','网络文件系统'],
+ [2082,'TCP','cPanel','主机管理面板'],[2083,'TCP','cPanel SSL','加密主机面板'],[2181,'TCP','ZooKeeper','分布式协调服务'],[2375,'TCP','Docker','容器 API（明文）'],
+ [2376,'TCP','Docker TLS','容器 API（加密）'],[3306,'TCP','MySQL','MySQL 数据库'],[3389,'TCP','RDP','远程桌面协议'],[5060,'UDP','SIP','会话发起协议'],
+ [5432,'TCP','PostgreSQL','PostgreSQL 数据库'],[5601,'TCP','Kibana','日志可视化'],[5672,'TCP','RabbitMQ','消息队列 AMQP'],[5900,'TCP','VNC','远程桌面'],
+ [6379,'TCP','Redis','内存数据库'],[6443,'TCP','Kubernetes API','K8s API Server'],[7001,'TCP','WebLogic','Java 应用服务器'],[8080,'TCP','HTTP-ALT','常用 Web 备用端口'],
+ [8443,'TCP','HTTPS-ALT','常用加密 Web 备用'],[8888,'TCP','Jupyter','Jupyter Notebook'],[9090,'TCP','Prometheus','监控系统'],[9200,'TCP','Elasticsearch','搜索引擎'],
+ [9300,'TCP','ES-Cluster','Elasticsearch 集群通信'],[10000,'TCP','Webmin','系统管理面板'],[11211,'TCP/UDP','Memcached','内存缓存'],[27017,'TCP','MongoDB','MongoDB 数据库']
+];
+function renderPort(){
+  const q=$('portQ').value.trim().toLowerCase(),proto=$('portProto').value;
+  const rows=PORTS.filter(p=>(!proto||p[1]===proto)&&(!q||p.join(' ').toLowerCase().includes(q)))
+    .map(p=>['<span class="mono">'+p[0]+'</span>','<span class="tag">'+esc(p[1])+'</span>','<b>'+esc(p[2])+'</b>',esc(p[3])]);
+  $('portOut').innerHTML=table(['端口','协议','服务','说明'],rows)+'<div class="hint" style="padding:8px">共 '+rows.length+' 条（内置 '+PORTS.length+' 条常用端口）</div>';
+}
+
+/* ============ MAC ============ */
+const OUI=[
+ ['00:00:0C','Cisco Systems'],['00:00:5E','IANA（IPv4 组播映射）'],['00:0C:29','VMware'],['00:15:5D','Microsoft（Hyper-V）'],
+ ['00:1B:21','Intel'],['00:1D:7D','Dell'],['00:25:90','Super Micro'],['00:50:56','VMware']
+];
+function parseMac(s){
+  const x=String(s).trim().toLowerCase().replace(/[-:.]/g,'');
+  if(!/^[0-9a-f]{12}$/.test(x))return null;
+  return x.match(/../g);
+}
+function convMac(){
+  const b=parseMac($('macIn').value);
+  if(!b){$('macOut').innerHTML=cell('输入无效','需为 12 位十六进制（可含 : - . 分隔符）','hit');return;}
+  const first=parseInt(b[0],16);
+  const vendor=(OUI.find(o=>o[0]===b.slice(0,3).join(':'))||['','未在精简表中找到'])[1];
+  $('macOut').innerHTML=[cell('冒号分隔',b.join(':'),'ok'),cell('横杠分隔',b.join('-')),
+    cell('点分格式',b.join('').match(/.{4}/g).join('.')),cell('无分隔符',b.join('')),
+    cell('OUI 前缀',b.slice(0,3).join(':'),'hit'),cell('厂商（离线精简表）',vendor),
+    cell('地址类型',(first&1)?'组播地址':'单播地址',(first&1)?'hit':'ok'),
+    cell('管理范围',(first&2)?'本地管理（自行修改）':'全局唯一（IEEE 分配）')].join('');
+}
+function renderOui(){$('ouiOut').innerHTML=table(['OUI 前缀','厂商 / 组织'],OUI.map(o=>['<span class="mono">'+o[0]+'</span>',esc(o[1])]));}
+
+/* ============ 命令生成 ============ */
+const CMDS={
+ ping:{win:'ping -n {arg} {host}',linux:'ping -c {arg} {host}',mac:'ping -c {arg} {host}',label:'次数',def:'4'},
+ traceroute:{win:'tracert {host}',linux:'traceroute {host}',mac:'traceroute {host}',label:'（未使用）',def:'—'},
+ nslookup:{win:'nslookup -type={arg} {host}',linux:'nslookup -type={arg} {host}',mac:'nslookup -type={arg} {host}',label:'记录类型',def:'A'},
+ netstat:{win:'netstat -ano | findstr "{host}"',linux:'ss -tunp | grep "{host}"',mac:'netstat -anv | grep "{host}"',label:'（未使用）',def:'—'},
+ curl:{win:'curl -I -m {arg} {host}',linux:'curl -I -m {arg} {host}',mac:'curl -I -m {arg} {host}',label:'超时秒数',def:'10'},
+ telnet:{win:'telnet {host} {arg}',linux:'telnet {host} {arg}',mac:'telnet {host} {arg}',label:'端口',def:'80'},
+ ssh:{win:'ssh -p {arg} {host}',linux:'ssh -p {arg} {host}',mac:'ssh -p {arg} {host}',label:'端口',def:'22'},
+ route:{win:'route print',linux:'ip route',mac:'netstat -rn',label:'（未使用）',def:'—'},
+ ifconfig:{win:'ipconfig /all',linux:'ip addr show',mac:'ifconfig -a',label:'（未使用）',def:'—'},
+ arp:{win:'arp -a',linux:'arp -an',mac:'arp -an',label:'（未使用）',def:'—'},
+ dig:{win:'nslookup {host}',linux:'dig {host} {arg}',mac:'dig {host} {arg}',label:'记录类型',def:'A'}
+};
+function initCmd(){
+  $('cmdType').innerHTML=Object.keys(CMDS).map(k=>'<option value="'+k+'">'+k+'</option>').join('');
+  $('cmdType').onchange=()=>{$('cmdArg').value=CMDS[$('cmdType').value].def;genCmd();};
+  $('cmdArg').value=CMDS[$('cmdType').value].def;
+}
+function genCmd(){
+  const c=CMDS[$('cmdType').value],os=$('cmdOs').value==='Windows'?'win':($('cmdOs').value==='Linux'?'linux':'mac');
+  const cmd=c[os].replace('{host}',$('cmdHost').value.trim()||'<目标>').replace('{arg}',$('cmdArg').value.trim()||c.def);
+  $('cmdOut').textContent=cmd;
+  return cmd;
+}
+
+/* ============ 传输估算 ============ */
+function fmtDur(sec){
+  if(!Number.isFinite(sec))return '—';
+  const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  return (d?d+' 天 ':'')+(h?h+' 小时 ':'')+(m?m+' 分 ':'')+s.toFixed(1)+' 秒';
+}
+function calcSpeed(){
+  const size=parseFloat($('spSize').value),bw=parseFloat($('spBw').value),eff=parseFloat($('spEff').value);
+  if(!(size>0)||!(bw>0)||!(eff>0&&eff<=100)){toast('请输入有效的大小、带宽与有效率');return;}
+  const su=Math.pow(1024,{KB:1,MB:2,GB:3,TB:4}[$('spSizeUnit').value]);
+  const bytes=size*su;
+  const bps=bw*{Mbps:1e6/8,MBps:1024*1024,Gbps:1e9/8}[$('spBwUnit').value];
+  const ideal=bytes/bps,real=ideal/(eff/100);
+  $('spOut').innerHTML=[cell('文件字节数',Math.round(bytes).toLocaleString('en-US')+' B'),
+    cell('有效速率',(bps*eff/100).toLocaleString('en-US',{maximumFractionDigits:0})+' B/s'),
+    cell('理论最短时间',fmtDur(ideal),'ok'),cell('考虑有效率后',fmtDur(real),'hit'),
+    cell('传输速率',(bw+$('spBwUnit').value)),cell('数据大小',(size+$('spSizeUnit').value))].join('');
+}
+
+/* ============ DNS / HTTP 数据 ============ */
+const DNS=[
+ ['A','将域名解析为 IPv4 地址','example.com → 93.184.216.34'],
+ ['AAAA','将域名解析为 IPv6 地址','example.com → 2606:2800:220:1:...'],
+ ['CNAME','域名别名，指向另一个域名','www → example.com'],
+ ['MX','邮件交换服务器，含优先级','example.com → 10 mail.example.com'],
+ ['NS','指定负责该域的权威 DNS 服务器','example.com → ns1.example.com'],
+ ['PTR','反向解析，IP → 域名','1.1.1.1 → one.one.one.one'],
+ ['SOA','区域起始授权，含主 DNS、序列号与刷新参数','—'],
+ ['TXT','任意文本，常用于域名验证与 SPF','v=spf1 include:_spf.example.com ~all'],
+ ['SRV','服务定位，含优先级/权重/端口','_sip._tcp.example.com'],
+ ['CAA','限定可为该域签发证书的 CA','0 issue "letsencrypt.org"'],
+ ['NSSEC','DNSSEC 相关记录族（DNSKEY / DS / RRSIG / NSEC）','—'],
+ ['NAPTR','名称权威指针，用于 ENUM 等','—'],
+ ['HTTPS','HTTPS 服务绑定（RFC 9460）','svcparam=alpn="h2,h3"'],
+ ['SVCB','通用服务绑定记录','—']
+];
+function renderDns(){
+  $('dnsOut').innerHTML=table(['类型','用途','示例'],DNS.map(r=>['<span class="mono"><b>'+esc(r[0])+'</b></span>',esc(r[1]),'<span class="mono">'+esc(r[2])+'</span>']));
+  const pd=[['114DNS','114.114.114.114 / 114.114.115.115'],['阿里公共 DNS','223.5.5.5 / 223.6.6.6'],
+    ['腾讯 DNSPod','119.29.29.29'],['Google DNS','8.8.8.8 / 8.8.4.4'],['Cloudflare','1.1.1.1 / 1.0.0.1'],['百度 DNS','180.76.76.76']];
+  $('pdnsOut').innerHTML=table(['服务商','DNS 服务器'],pd.map(r=>[esc(r[0]),'<span class="mono">'+esc(r[1])+'</span>']));
+}
+const HTTP=[
+ [100,'Continue','继续，客户端应发送请求剩余部分'],[101,'Switching Protocols','切换协议'],[102,'Processing','处理中（WebDAV）'],[103,'Early Hints','早期提示'],
+ [200,'OK','请求成功'],[201,'Created','资源已创建'],[202,'Accepted','已接受但尚未处理完成'],[204,'No Content','无内容'],[206,'Partial Content','部分内容（断点续传）'],
+ [301,'Moved Permanently','永久重定向'],[302,'Found','临时重定向'],[303,'See Other','参见其他位置'],[304,'Not Modified','资源未修改，使用缓存'],
+ [307,'Temporary Redirect','临时重定向（保留方法）'],[308,'Permanent Redirect','永久重定向（保留方法）'],
+ [400,'Bad Request','请求语法错误'],[401,'Unauthorized','需要身份认证'],[403,'Forbidden','禁止访问'],[404,'Not Found','资源不存在'],
+ [405,'Method Not Allowed','请求方法不被允许'],[406,'Not Acceptable','无法生成可接受内容'],[408,'Request Timeout','请求超时'],[409,'Conflict','资源冲突'],
+ [410,'Gone','资源已永久删除'],[411,'Length Required','缺少 Content-Length'],[413,'Payload Too Large','请求体过大'],[414,'URI Too Long','URI 过长'],
+ [415,'Unsupported Media Type','媒体类型不支持'],[422,'Unprocessable Entity','语义错误（WebDAV）'],[429,'Too Many Requests','请求过多，触发限流'],
+ [500,'Internal Server Error','服务器内部错误'],[501,'Not Implemented','服务器不支持该方法'],[502,'Bad Gateway','网关收到无效响应'],
+ [503,'Service Unavailable','服务不可用'],[504,'Gateway Timeout','网关超时'],[505,'HTTP Version Not Supported','HTTP 版本不支持'],[507,'Insufficient Storage','存储空间不足']
+];
+function renderHttp(){
+  const q=$('httpQ').value.trim().toLowerCase();
+  const rows=HTTP.filter(r=>!q||(r[0]+' '+r[1]+' '+r[2]).toLowerCase().includes(q))
+    .map(r=>['<span class="mono"><b>'+r[0]+'</b></span>',esc(r[1]),esc(r[2])]);
+  $('httpOut').innerHTML=table(['状态码','英文名称','含义'],rows)+'<div class="hint" style="padding:8px">共 '+rows.length+' 条</div>';
+}
+
+/* ============ URL 解析 ============ */
+function parseUrl(){
+  let u;
+  try{u=new URL($('urlIn').value.trim());}catch(e){$('urlOut').innerHTML=cell('解析失败','请检查 URL 是否完整（需含协议，如 https://）','hit');return;}
+  $('urlOut').innerHTML=[cell('完整 URL',u.href),cell('协议',u.protocol,'ok'),cell('主机名',u.hostname,'hit'),
+    cell('端口',u.port||'(默认)'),cell('主机（含端口）',u.host),cell('路径',u.pathname),
+    cell('查询字符串',u.search||'(无)'),cell('片段 ID',u.hash||'(无)'),cell('来源 origin',u.origin),
+    cell('用户名',u.username||'(无)'),cell('密码',u.password?'••••••':'(无)')].join('');
+  const params=[...u.searchParams.entries()].map((p,i)=>['<span class="mono">'+(i+1)+'</span>','<span class="mono">'+esc(p[0])+'</span>','<span class="mono">'+esc(p[1])+'</span>']);
+  $('urlParamOut').innerHTML=params.length?table(['#','参数名','值'],params):'<div class="hint" style="padding:10px">无查询参数</div>';
+}
+
+/* ============ Tab 与事件 ============ */
+const TABS=[
+ ['cidr','子网计算'],['belong','归属判断'],['agg','CIDR 聚合'],['conv','地址转换'],['mask','掩码速查'],['port','端口速查'],
+ ['mac','MAC 工具'],['cmd','命令生成'],['speed','传输估算'],['dns','DNS 速查'],['http','HTTP 状态码'],['url','URL 解析']
+];
+function switchTab(id){
+  TABS.forEach(([k])=>$( 'p-'+k).classList.toggle('on',k===id));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));
+  const t=TABS.find(x=>x[0]===id);$('footMod').textContent=t?t[1]:'—';
+  mainScroll(0);
+}
+function mainScroll(v){document.querySelector('main').scrollTop=v;}
+function initTabs(){
+  $('tabs').innerHTML=TABS.map(([k,label],i)=>'<button data-tab="'+k+'">'+(i<9?Alt(i+1):'')+label+'</button>').join('');
+  $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)switchTab(b.dataset.tab);});
+}
+function Alt(n){return 'Alt+'+n+' ';}
+
+$('cidrBtn').onclick=renderCidr;
+$('cidrIn').addEventListener('keydown',e=>{if(e.key==='Enter')renderCidr();});
+$('subBtn').onclick=subnetSplit;
+$('belongBtn').onclick=belong;
+$('aggBtn').onclick=aggregate;
+$('v4Btn').onclick=conv4;
+$('v4RevBtn').onclick=rev4;
+$('v6Btn').onclick=conv6;
+$('portQ').addEventListener('input',renderPort);
+$('portProto').onchange=renderPort;
+$('macBtn').onclick=convMac;
+$('cmdBtn').onclick=()=>{genCmd();toast('命令已生成');};
+$('cmdCopy').onclick=()=>copy(genCmd());
+$('spBtn').onclick=calcSpeed;
+$('httpQ').addEventListener('input',renderHttp);
+$('urlBtn').onclick=parseUrl;
+$('themeBtn').onclick=()=>{
+  const light=document.documentElement.dataset.theme==='light';
+  document.documentElement.dataset.theme=light?'dark':'light';
+  localStorage.setItem(K_THEME,light?'dark':'light');
+};
+$('helpBtn').onclick=()=>$('helpMask').classList.toggle('on');
+$('helpClose').onclick=()=>$('helpMask').classList.remove('on');
+$('helpMask').addEventListener('click',e=>{if(e.target===$('helpMask'))$('helpMask').classList.remove('on');});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')$('helpMask').classList.remove('on');
+  if(e.key==='?'){e.preventDefault();$('helpMask').classList.toggle('on');return;}
+  if(e.altKey&&/^[1-9]$/.test(e.key)){e.preventDefault();switchTab(TABS[+e.key-1][0]);}
+});
+
+try{if(localStorage.getItem(K_THEME)==='light')document.documentElement.dataset.theme='light';}catch(e){}
+initTabs();initCmd();
+renderCidr();renderMask();renderPort();convMac();renderOui();genCmd();calcSpeed();renderDns();renderHttp();parseUrl();
+</script>
+</body>
+</html>
