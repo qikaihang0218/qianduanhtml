@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSS 样式生成器 · CSS Visual Builder</title>
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76;--shadow:0 4px 18px rgba(0,0,0,.22)}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42;--shadow:0 4px 18px rgba(30,40,60,.1)}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:auto;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .mono,textarea,code{font-family:"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  .titlebar{display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  button,input,textarea,select{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  input,textarea{cursor:text}button:hover{border-color:var(--accent)}button.primary{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}
+  html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}button.icon{padding:4px 9px;font-size:13px}
+  input[type=range]{padding:0;accent-color:var(--accent);cursor:pointer;border:none;background:transparent}
+  input[type=color]{width:38px;height:28px;padding:2px;border:1px solid var(--line);border-radius:5px;background:var(--bg3);cursor:pointer}
+  .wrap{max-width:1120px;margin:0 auto;padding:16px 18px 50px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--accent)}
+  .full{grid-column:1/-1}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+  .field{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:center;margin-bottom:7px;font-size:12px}
+  .field label{color:var(--dim)}
+  .field .val{font-family:Consolas,monospace;font-size:11px;color:var(--hit);min-width:44px;text-align:right}
+  .preview{border-radius:10px;min-height:250px;display:grid;place-items:center;position:relative;overflow:hidden;border:1px solid var(--line)}
+  .preview .sample{font-size:20px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.35);color:#fff;padding:30px;text-align:center}
+  .checker{position:absolute;inset:0;background-image:linear-gradient(45deg,#2a2d33 25%,transparent 25%),linear-gradient(-45deg,#2a2d33 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#2a2d33 75%),linear-gradient(-45deg,transparent 75%,#2a2d33 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0;z-index:0}
+  html[data-theme="light"] .checker{background-image:linear-gradient(45deg,#dfe3e9 25%,transparent 25%),linear-gradient(-45deg,#dfe3e9 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#dfe3e9 75%),linear-gradient(-45deg,transparent 75%,#dfe3e9 75%)}
+  .preview .layer{z-index:1;display:grid;place-items:center;width:100%;height:100%;min-height:250px}
+  code.out{display:block;background:var(--bg3);border:1px solid var(--line);border-radius:6px;padding:11px;font-size:11.5px;line-height:1.7;word-break:break-all;white-space:pre-wrap;color:var(--fg);max-height:150px;overflow:auto}
+  .stops{display:flex;flex-direction:column;gap:6px}
+  .stop{display:flex;gap:6px;align-items:center}
+  .stop input[type=text]{flex:1;font-size:11px}
+  .stop button{padding:3px 7px;font-size:12px}
+  .layers{display:flex;flex-direction:column;gap:8px}
+  .layer-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;background:var(--bg3);border:1px solid var(--line);border-radius:6px}
+  .layer-row input[type=number]{width:62px;font-size:11px}
+  .layer-row select{font-size:11px;padding:4px 6px}
+  .tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+  .tabs button{padding:5px 13px}.tabs button.on{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}
+  html[data-theme="light"] .tabs button.on{background:#2f6fd0;color:#fff}
+  .pane{display:none}.pane.on{display:block}
+  .hint{color:var(--dim);font-size:11.5px;line-height:1.9;margin-top:8px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}.titlebar .sub{display:none}.preview,.preview .layer{min-height:180px}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">✦</div><h1>CSS 样式生成器</h1><span class="sub">CSS Visual Builder</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="wrap">
+  <div class="tabs" id="tabs">
+    <button data-t="grad" class="on">渐变 Gradient</button>
+    <button data-t="shadow">阴影 Shadow</button>
+    <button data-t="radius">圆角 Radius</button>
+  </div>
+  <div class="grid">
+
+    <!-- 渐变 -->
+    <div class="pane on" data-p="grad" style="display:contents">
+      <div class="card">
+        <h3>渐变参数</h3>
+        <div class="field"><label>类型</label><select id="gType"><option value="linear">线性 linear</option><option value="radial">径向 radial</option><option value="conic">锥形 conic</option></select></div>
+        <div class="field" id="gAngleRow"><label>角度</label><input type="range" id="gAngle" min="0" max="360" value="135"><span class="val" id="gAngleV">135°</span></div>
+        <div class="field" id="gShapeRow" style="display:none"><label>形状</label><select id="gShape"><option value="circle">圆形 circle</option><option value="ellipse">椭圆 ellipse</option></select></div>
+        <div class="field" id="gPosRow" style="display:none"><label>中心</label><select id="gPos"><option value="center">居中</option><option value="top">顶部</option><option value="bottom">底部</option><option value="left">左侧</option><option value="right">右侧</option><option value="top left">左上</option><option value="top right">右上</option><option value="bottom left">左下</option><option value="bottom right">右下</option></select></div>
+        <div class="row" style="margin-top:12px"><span style="color:var(--dim);font-size:12px">色标</span><span class="sp"></span><button id="gAddStop">+ 添加色标</button></div>
+        <div class="stops" id="gStops"></div>
+        <div class="row" style="margin-top:12px"><button id="gRandom">随机配色</button><button id="gPreset">预设方案</button></div>
+      </div>
+      <div class="card">
+        <h3>实时预览</h3>
+        <div class="preview"><div class="checker"></div><div class="layer" id="gPreview"><div class="sample">Gradient Preview</div></div></div>
+        <div style="margin-top:12px"><code class="out" id="gCode">—</code></div>
+        <div class="row" style="margin-top:10px;margin-bottom:0"><button class="primary" id="gCopy">复制 background</button><button id="gCopyFull">复制完整 CSS</button></div>
+      </div>
+    </div>
+
+    <!-- 阴影 -->
+    <div class="pane" data-p="shadow" style="display:contents">
+      <div class="card">
+        <h3>阴影图层</h3>
+        <div class="layers" id="sLayers"></div>
+        <div class="row" style="margin-top:10px;margin-bottom:0"><button id="sAdd">+ 添加图层</button><button id="sPreset">预设方案</button></div>
+        <div class="hint">每层可独立设置 X / Y 偏移、模糊、扩散、颜色与 inset 内阴影。多层用逗号拼接。</div>
+      </div>
+      <div class="card">
+        <h3>实时预览</h3>
+        <div class="preview"><div class="checker"></div><div class="layer" id="sPreviewWrap"><div id="sBox" style="width:180px;height:110px;border-radius:10px;background:var(--bg3);display:grid;place-items:center;color:var(--fg);font-size:13px">Shadow Box</div></div></div>
+        <div style="margin-top:12px"><code class="out" id="sCode">—</code></div>
+        <div class="row" style="margin-top:10px;margin-bottom:0"><button class="primary" id="sCopy">复制 box-shadow</button><button id="sCopyFull">复制完整 CSS</button></div>
+      </div>
+    </div>
+
+    <!-- 圆角 -->
+    <div class="pane" data-p="radius" style="display:contents">
+      <div class="card">
+        <h3>圆角与边框</h3>
+        <div class="field"><label>样式</label><select id="rMode"><option value="uniform">四角统一</option><option value="custom">四角独立</option></select></div>
+        <div class="field" id="rUniformRow"><label>圆角</label><input type="range" id="rUniform" min="0" max="100" value="16"><span class="val" id="rUniformV">16px</span></div>
+        <div id="rCustomRow" style="display:none">
+          <div class="field"><label>左上</label><input type="range" class="rc" data-k="tl" min="0" max="100" value="16"><span class="val">16px</span></div>
+          <div class="field"><label>右上</label><input type="range" class="rc" data-k="tr" min="0" max="100" value="16"><span class="val">16px</span></div>
+          <div class="field"><label>右下</label><input type="range" class="rc" data-k="br" min="0" max="100" value="16"><span class="val">16px</span></div>
+          <div class="field"><label>左下</label><input type="range" class="rc" data-k="bl" min="0" max="100" value="16"><span class="val">16px</span></div>
+        </div>
+        <div class="field"><label>边框宽</label><input type="range" id="rBorder" min="0" max="10" value="1"><span class="val" id="rBorderV">1px</span></div>
+        <div class="field"><label>边框色</label><input type="color" id="rBorderColor" value="#4c8dff"></div>
+        <div class="row" style="margin-top:12px"><button id="rPill">胶囊形</button><button id="rCircle">圆形</button><button id="rReset">重置</button></div>
+      </div>
+      <div class="card">
+        <h3>实时预览</h3>
+        <div class="preview"><div class="checker"></div><div class="layer"><div id="rBox" style="width:200px;height:130px;background:linear-gradient(135deg,#4c8dff,#9b7bff);display:grid;place-items:center;color:#fff;font-weight:600">Radius Box</div></div></div>
+        <div style="margin-top:12px"><code class="out" id="rCode">—</code></div>
+        <div class="row" style="margin-top:10px;margin-bottom:0"><button class="primary" id="rCopy">复制 CSS</button></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const K_THEME='cssgen.theme.v1';
+function load(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let toastTimer=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),1800)}
+async function copy(text,msg){
+  try{await navigator.clipboard.writeText(text);toast(msg||'已复制到剪贴板')}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg||'已复制到剪贴板')}catch(_){toast('复制失败')}document.body.removeChild(ta)}
+}
+/* ============ 标签切换 ============ */
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-t]');if(!b)return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.p===b.dataset.t));
+});
+/* ============ 渐变 ============ */
+let stops=[{color:'#4c8dff',pos:0},{color:'#9b7bff',pos:100}];
+function renderStops(){
+  $('gStops').innerHTML=stops.map((s,i)=>
+    '<div class="stop"><input type="color" data-i="'+i+'" value="'+s.color+'"><input type="text" data-i="'+i+'" value="'+s.color+'" class="mono" maxlength="7"><input type="number" data-i="'+i+'" value="'+s.pos+'" min="0" max="100" style="width:56px" title="位置 %"><span class="val" style="min-width:34px">'+s.pos+'%</span><button data-del="'+i+'" title="删除">×</button></div>'
+  ).join('');
+  $('gStops').querySelectorAll('input[type=color]').forEach(el=>el.oninput=()=>{stops[+el.dataset.i].color=el.value;const t=$('gStops').querySelectorAll('input[type=text]')[+el.dataset.i];t.value=el.value;renderGrad()});
+  $('gStops').querySelectorAll('input[type=text]').forEach(el=>el.oninput=()=>{if(/^#[0-9a-fA-F]{6}$/.test(el.value)){stops[+el.dataset.i].color=el.value;$('gStops').querySelectorAll('input[type=color]')[+el.dataset.i].value=el.value;renderGrad()}});
+  $('gStops').querySelectorAll('input[type=number]').forEach(el=>el.oninput=()=>{stops[+el.dataset.i].pos=Math.max(0,Math.min(100,+el.value||0));el.nextElementSibling.textContent=stops[+el.dataset.i].pos+'%';renderGrad()});
+  $('gStops').querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>{if(stops.length>2){stops.splice(+b.dataset.del,1);renderStops();renderGrad()}else toast('至少保留两个色标')});
+}
+function gradCss(){
+  const type=$('gType').value;
+  let head;
+  if(type==='linear')head='linear-gradient('+$('gAngle').value+'deg';
+  else if(type==='radial')head='radial-gradient('+$('gShape').value+' at '+$('gPos').value;
+  else head='conic-gradient(from '+$('gAngle').value+'deg at '+$('gPos').value;
+  const list=stops.slice().sort((a,b)=>a.pos-b.pos).map(s=>s.color+' '+s.pos+'%').join(', ');
+  return head+', '+list+')';
+}
+function renderGrad(){
+  const css=gradCss();
+  $('gPreview').style.background=css;
+  $('gCode').textContent='background: '+css+';';
+  const type=$('gType').value;
+  $('gAngleRow').style.display=type!=='radial'?'grid':'none';
+  $('gShapeRow').style.display=type==='radial'?'grid':'none';
+  $('gPosRow').style.display=type!=='linear'?'grid':'none';
+}
+$('gAngle').oninput=()=>{$('gAngleV').textContent=$('gAngle').value+'°';renderGrad()};
+$('gType').onchange=renderGrad;$('gShape').onchange=renderGrad;$('gPos').onchange=renderGrad;
+$('gAddStop').onclick=()=>{stops.push({color:'#ffffff',pos:50});renderStops();renderGrad()};
+$('gRandom').onclick=()=>{
+  const n=2+Math.floor(Math.random()*3);stops=[];
+  for(let i=0;i<n;i++)stops.push({color:'#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0'),pos:Math.round(i*100/(n-1))});
+  $('gAngle').value=Math.floor(Math.random()*360);$('gAngleV').textContent=$('gAngle').value+'°';
+  renderStops();renderGrad();
+};
+const GRAD_PRESETS=[
+  [{color:'#667eea',pos:0},{color:'#764ba2',pos:100}],
+  [{color:'#f7971e',pos:0},{color:'#ffd200',pos:100}],
+  [{color:'#11998e',pos:0},{color:'#38ef7d',pos:100}],
+  [{color:'#ff416c',pos:0},{color:'#ff4b2b',pos:100}],
+  [{color:'#0f2027',pos:0},{color:'#203a43',pos:50},{color:'#2c5364',pos:100}]
+];
+let presetIdx=0;
+$('gPreset').onclick=()=>{stops=GRAD_PRESETS[presetIdx++%GRAD_PRESETS.length].map(s=>({...s}));renderStops();renderGrad()};
+$('gCopy').onclick=()=>copy(gradCss(),'已复制背景渐变');
+$('gCopyFull').onclick=()=>copy('background: '+gradCss()+';', '已复制完整 CSS');
+/* ============ 阴影 ============ */
+let layers=[{x:0,y:8,b:24,s:-4,color:'rgba(0,0,0,0.35)',inset:false}];
+function renderLayers(){
+  $('sLayers').innerHTML=layers.map((l,i)=>
+    '<div class="layer-row" data-i="'+i+'">'+
+      '<label style="color:var(--dim)">X<input type="number" data-f="x" value="'+l.x+'" style="width:54px"></label>'+
+      '<label style="color:var(--dim)">Y<input type="number" data-f="y" value="'+l.y+'" style="width:54px"></label>'+
+      '<label style="color:var(--dim)">模糊<input type="number" data-f="b" value="'+l.b+'" style="width:54px"></label>'+
+      '<label style="color:var(--dim)">扩散<input type="number" data-f="s" value="'+l.s+'" style="width:54px"></label>'+
+      '<input type="color" data-f="colorHex" value="'+(l.color.startsWith('#')?l.color:'#000000')+'" title="阴影颜色">'+
+      '<input type="text" data-f="color" value="'+l.color+'" class="mono" style="width:150px;font-size:11px" title="颜色值（支持 rgba）">'+
+      '<select data-f="inset"><option value="no"'+(l.inset?'':' selected')+'>外阴影</option><option value="yes"'+(l.inset?' selected':'')+'>内阴影</option></select>'+
+      '<button data-del="'+i+'" title="删除">×</button>'+
+    '</div>'
+  ).join('');
+  $('sLayers').querySelectorAll('input,select').forEach(el=>el.oninput=()=>{
+    const i=+el.closest('.layer-row').dataset.i,f=el.dataset.f;
+    if(f==='inset')layers[i].inset=el.value==='yes';
+    else if(f==='color'){layers[i].color=el.value||'rgba(0,0,0,0.35)'}
+    else if(f==='colorHex'){layers[i].color=el.value;el.closest('.layer-row').querySelector('[data-f=color]').value=el.value}
+    else layers[i][f]=+el.value||0;
+    renderShadow();
+  });
+  $('sLayers').querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>{if(layers.length>1){layers.splice(+b.dataset.del,1);renderLayers();renderShadow()}else toast('至少保留一个图层')});
+}
+function shadowCss(){return layers.map(l=>(l.inset?'inset ':'')+l.x+'px '+l.y+'px '+l.b+'px '+l.s+'px '+l.color).join(', ')}
+function renderShadow(){const css=shadowCss();$('sBox').style.boxShadow=css;$('sCode').textContent='box-shadow: '+css+';'}
+$('sAdd').onclick=()=>{layers.push({x:0,y:4,b:12,s:0,color:'rgba(0,0,0,0.25)',inset:false});renderLayers();renderShadow()};
+const SHADOW_PRESETS=[
+  [{x:0,y:8,b:24,s:-4,color:'rgba(0,0,0,0.35)',inset:false}],
+  [{x:0,y:1,b:3,s:0,color:'rgba(0,0,0,0.12)',inset:false},{x:0,y:10,b:30,s:-10,color:'rgba(0,0,0,0.2)',inset:false}],
+  [{x:0,y:0,b:0,s:2,color:'#4c8dff',inset:false},{x:0,y:0,b:20,s:0,color:'rgba(76,141,255,0.4)',inset:false}],
+  [{x:0,y:0,b:0,s:1,color:'rgba(0,0,0,0.1)',inset:true},{x:3,y:3,b:0,s:0,color:'#2b2f36',inset:false}],
+  [{x:0,y:20,b:40,s:-12,color:'rgba(102,126,234,0.4)',inset:false},{x:0,y:8,b:16,s:-8,color:'rgba(118,75,162,0.3)',inset:false}]
+];
+let sPresetIdx=0;
+$('sPreset').onclick=()=>{layers=SHADOW_PRESETS[sPresetIdx++%SHADOW_PRESETS.length].map(l=>({...l}));renderLayers();renderShadow()};
+$('sCopy').onclick=()=>copy(shadowCss(),'已复制阴影');
+$('sCopyFull').onclick=()=>copy('box-shadow: '+shadowCss()+';','已复制完整 CSS');
+/* ============ 圆角 ============ */
+let radius={tl:16,tr:16,br:16,bl:16};
+function radiusCss(){
+  const b=$('rBorder').value,c=$('rBorderColor').value;
+  let r;
+  if($('rMode').value==='uniform'){r=$('rUniform').value+'px'}
+  else r=radius.tl+'px '+radius.tr+'px '+radius.br+'px '+radius.bl+'px';
+  return {radius:r,border:b>0?b+'px solid '+c:'none'};
+}
+function renderRadius(){
+  const {radius:r,border}=radiusCss();
+  $('rBox').style.borderRadius=r;$('rBox').style.border=border;
+  $('rCode').textContent='border-radius: '+r+';'+(border!=='none'?'\nborder: '+border+';':'');
+  $('rUniformRow').style.display=$('rMode').value==='uniform'?'grid':'none';
+  $('rCustomRow').style.display=$('rMode').value==='custom'?'block':'none';
+}
+$('rMode').onchange=renderRadius;
+$('rUniform').oninput=()=>{$('rUniformV').textContent=$('rUniform').value+'px';renderRadius()};
+$('rBorder').oninput=()=>{$('rBorderV').textContent=$('rBorder').value+'px';renderRadius()};
+$('rBorderColor').oninput=renderRadius;
+document.querySelectorAll('.rc').forEach(el=>el.oninput=()=>{radius[el.dataset.k]=+el.value;el.nextElementSibling.textContent=el.value+'px';renderRadius()});
+$('rPill').onclick=()=>{$('rMode').value='uniform';$('rUniform').value=999;$('rUniformV').textContent='999px';renderRadius()};
+$('rCircle').onclick=()=>{$('rMode').value='uniform';$('rUniform').value=50;$('rUniformV').textContent='50px';$('rBox').style.width='130px';$('rBox').style.height='130px';renderRadius()};
+$('rReset').onclick=()=>{$('rMode').value='uniform';$('rUniform').value=16;$('rUniformV').textContent='16px';$('rBorder').value=1;$('rBorderV').textContent='1px';$('rBox').style.width='200px';$('rBox').style.height='130px';renderRadius()};
+$('rCopy').onclick=()=>copy($('rCode').textContent,'已复制圆角与边框 CSS');
+/* ============ 初始化 ============ */
+$('themeBtn').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;save(K_THEME,next)};
+document.documentElement.dataset.theme=load(K_THEME,'dark');
+renderStops();renderGrad();renderLayers();renderShadow();renderRadius();
+</script>
+</body>
+</html>

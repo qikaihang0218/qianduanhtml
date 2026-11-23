@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unix 时间戳转换台 · Timestamp Lab</title>
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76;--shadow:0 4px 18px rgba(0,0,0,.22)}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42;--shadow:0 4px 18px rgba(30,40,60,.1)}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:auto;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .mono,input,textarea,select{font-family:"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  .titlebar{display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  button,input,textarea,select{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  input,textarea{cursor:text}button:hover{border-color:var(--accent)}button.primary{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}
+  html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}button.icon{padding:4px 9px;font-size:13px}
+  .wrap{max-width:1080px;margin:0 auto;padding:16px 18px 50px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--accent)}
+  .full{grid-column:1/-1}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .row input[type=text]{flex:1;min-width:180px}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:12px;align-items:center}
+  .kv .k{color:var(--dim)}.kv .v{font-family:Consolas,monospace;word-break:break-all}
+  .big{font-family:Consolas,monospace;font-size:26px;font-weight:600;color:var(--hit);word-break:break-all}
+  .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+  .stat .cell{background:var(--bg3);border:1px solid var(--line);border-radius:7px;padding:9px 11px}
+  .stat .cell .lab{color:var(--dim);font-size:11px}.stat .cell .val{font-family:Consolas,monospace;font-size:14px;margin-top:3px;word-break:break-all}
+  .tablewrap{overflow:auto;max-height:360px;border:1px solid var(--line);border-radius:7px}
+  table{width:100%;border-collapse:collapse;font-size:11.5px;white-space:nowrap}
+  th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:500;font-size:11px;position:sticky;top:0;background:var(--bg2)}
+  td.mono,th.mono{font-family:Consolas,monospace}
+  textarea{width:100%;min-height:120px;resize:vertical;padding:10px;line-height:1.7}
+  .hint{color:var(--dim);font-size:11.5px;line-height:1.9;margin-top:8px}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}.titlebar .sub{display:none}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">⏱</div><h1>Unix 时间戳转换台</h1><span class="sub">Timestamp Lab</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="wrap"><div class="grid">
+
+  <div class="card full">
+    <h3>当前时刻</h3>
+    <div class="stat">
+      <div class="cell"><div class="lab">秒级时间戳</div><div class="val" id="nowSec">—</div></div>
+      <div class="cell"><div class="lab">毫秒级时间戳</div><div class="val" id="nowMs">—</div></div>
+      <div class="cell"><div class="lab">本地时间</div><div class="val" id="nowLocal">—</div></div>
+      <div class="cell"><div class="lab">UTC 时间</div><div class="val" id="nowUtc">—</div></div>
+    </div>
+    <div class="row" style="margin-top:10px;margin-bottom:0">
+      <span class="hint" style="margin:0">ISO：<span class="mono" id="nowIso">—</span></span>
+      <span class="sp"></span>
+      <div class="btns"><button id="copyNowSec">复制秒戳</button><button id="copyNowMs">复制毫秒戳</button><button id="fillNow">填入下方</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>时间戳 → 日期</h3>
+    <div class="row">
+      <input type="text" id="tsInput" placeholder="例如 1735689600 或 1735689600000" spellcheck="false">
+      <select id="tsUnit" title="时间戳单位"><option value="auto">自动识别</option><option value="s">秒</option><option value="ms">毫秒</option><option value="us">微秒</option><option value="ns">纳秒</option></select>
+    </div>
+    <div class="btns" style="margin-bottom:12px">
+      <button class="primary" id="convBtn">转换</button><button id="tsNowBtn">填入当前</button><button id="tsClearBtn">清空</button>
+    </div>
+    <div class="big" id="tsBig">—</div>
+    <div class="kv" style="margin-top:12px">
+      <span class="k">UTC</span><span class="v" id="tsUtc">—</span>
+      <span class="k">ISO 8601</span><span class="v" id="tsIso">—</span>
+      <span class="k">识别单位</span><span class="v" id="tsUnitOut">—</span>
+      <span class="k">距现在</span><span class="v" id="tsRel">—</span>
+    </div>
+    <div class="hint">自动识别按位数判断：≤11 位秒、≤14 位毫秒、≤17 位微秒，更长按纳秒；负数表示 1970 年前。</div>
+  </div>
+
+  <div class="card">
+    <h3>日期 → 时间戳</h3>
+    <div class="row">
+      <input type="datetime-local" id="dtInput" step="1" style="flex:1">
+      <select id="dtZone" title="输入时间所属时区">
+        <option value="local">浏览器本地时区</option><option value="UTC">UTC</option>
+        <option value="Asia/Shanghai">Asia/Shanghai</option><option value="Asia/Tokyo">Asia/Tokyo</option>
+        <option value="Asia/Singapore">Asia/Singapore</option><option value="Europe/London">Europe/London</option>
+        <option value="America/New_York">America/New_York</option><option value="America/Los_Angeles">America/Los_Angeles</option>
+        <option value="Australia/Sydney">Australia/Sydney</option>
+      </select>
+    </div>
+    <div class="btns" style="margin-bottom:12px"><button class="primary" id="dtBtn">转换</button><button id="dtNowBtn">填入当前本地时间</button></div>
+    <div class="stat">
+      <div class="cell"><div class="lab">秒级时间戳</div><div class="val" id="dtSec">—</div></div>
+      <div class="cell"><div class="lab">毫秒级时间戳</div><div class="val" id="dtMs">—</div></div>
+    </div>
+    <div class="kv" style="margin-top:10px">
+      <span class="k">输入时区</span><span class="v" id="dtZoneOut">—</span>
+      <span class="k">对应 UTC</span><span class="v" id="dtUtc">—</span>
+    </div>
+    <div class="hint">时区换算用 Intl 迭代反推偏移量，自动处理夏令时；「浏览器本地时区」直接按本机设置解析。</div>
+  </div>
+
+  <div class="card full">
+    <h3>多时区对照</h3>
+    <div class="row">
+      <input type="text" id="tzTs" placeholder="输入时间戳（留空则用当前时刻）" style="flex:1">
+      <button class="primary" id="tzBtn">对照</button>
+    </div>
+    <div class="tablewrap"><table><thead><tr><th>时区</th><th>本地时间</th><th>日期</th><th>与本地时差</th></tr></thead><tbody id="tzBody"></tbody></table></div>
+  </div>
+
+  <div class="card full">
+    <h3>批量转换</h3>
+    <div class="row">
+      <span class="hint" style="margin:0">每行一项，可混合时间戳与日期文本（如 <span class="mono">1735689600</span>、<span class="mono">2025-01-01 00:00:00</span>）</span>
+      <span class="sp"></span>
+      <select id="batchUnit"><option value="auto">自动识别单位</option><option value="s">全部按秒</option><option value="ms">全部按毫秒</option></select>
+    </div>
+    <div class="grid" style="gap:10px">
+      <textarea id="batchIn" placeholder="1735689600&#10;1735689600000&#10;2025-01-01 08:30:00&#10;1704067200"></textarea>
+      <div class="tablewrap" style="max-height:none"><table><thead><tr><th>#</th><th>输入</th><th>本地时间</th><th>UTC</th><th>秒戳</th></tr></thead><tbody id="batchBody"><tr><td colspan="5" class="mono" style="color:var(--dim)">等待输入…</td></tr></tbody></table></div>
+    </div>
+    <div class="row" style="margin-top:10px;margin-bottom:0">
+      <button class="primary" id="batchBtn">批量转换</button><button id="batchCopy">复制结果 TSV</button><button id="batchCsv">下载 CSV</button><button id="batchClear">清空</button>
+      <span class="sp"></span><span class="badge" id="batchCount">0 行</span>
+    </div>
+  </div>
+
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const K_THEME = 'tsconv.theme.v1';
+function load(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let toastTimer=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),1800)}
+async function copy(text,msg){
+  try{await navigator.clipboard.writeText(text);toast(msg||'已复制到剪贴板')}
+  catch(e){
+    const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast(msg||'已复制到剪贴板')}catch(_){toast('复制失败，请手动选择文本')}
+    document.body.removeChild(ta);
+  }
+}
+function pad(n,w){return String(n).padStart(w||2,'0')}
+function fmtDate(d,ms){
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+(ms?'.'+pad(d.getMilliseconds(),3):'');
+}
+function fmtUtc(d){
+  return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds())+' UTC';
+}
+const UNITS={auto:null,s:1000,ms:1,us:.001,ns:1e-6};
+const UNIT_NAME={s:'秒',ms:'毫秒',us:'微秒',ns:'纳秒'};
+function guessUnit(n){
+  const len=String(Math.abs(Math.trunc(n))).length;
+  return len<=11?'s':len<=14?'ms':len<=17?'us':'ns';
+}
+function parseStamp(raw,forced){
+  const s=String(raw).trim();
+  if(!/^-?\d+(?:\.\d+)?$/.test(s))return null;
+  const n=Number(s);
+  if(!isFinite(n))return null;
+  const unit=(forced&&forced!=='auto')?forced:guessUnit(n);
+  const ms=n*UNITS[unit];
+  if(!isFinite(ms)||Math.abs(ms)>8.64e15)return null;
+  return {ms:ms,unit:unit};
+}
+function relTime(ms){
+  const diff=Date.now()-ms;
+  const future=diff<0;let a=Math.abs(diff);const unit=a>=31536000000?'年':a>=2592000000?'个月':a>=86400000?'天':a>=3600000?'小时':a>=60000?'分钟':a>=1000?'秒':'毫秒';
+  const div={年:31536000000,个月:2592000000,天:86400000,小时:3600000,分钟:60000,秒:1000,毫秒:1}[unit];
+  return (Math.round(a/div))+unit+(future?'后':'前');
+}
+function fmtTz(d,tz){
+  if(tz==='local')return fmtDate(d);
+  try{
+    const parts=new Intl.DateTimeFormat('zh-CN',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(d);
+    const o={};parts.forEach(p=>{if(p.type!=='literal')o[p.type]=p.value});
+    const h=String(Number(o.hour)%24).padStart(2,'0');
+    return o.year+'-'+o.month+'-'+o.day+' '+h+':'+o.minute+':'+o.second;
+  }catch(e){return '—'}
+}
+function tzOffset(d,tz){
+  if(tz==='local')return '本地';
+  try{
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'shortOffset'}).formatToParts(d);
+    const z=parts.find(p=>p.type==='timeZoneName');
+    return z?z.value:'—';
+  }catch(e){return '—'}
+}
+function zonedDateToMs(str,tz){
+  if(!str)return NaN;
+  if(tz==='local')return new Date(str).getTime();
+  if(tz==='UTC')return Date.parse(str+'Z');
+  const guess=Date.parse(str+'Z');
+  if(!isFinite(guess))return NaN;
+  let d=new Date(guess);
+  const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  for(let i=0;i<3;i++){
+    const o={};f.formatToParts(d).forEach(p=>{if(p.type!=='literal')o[p.type]=p.value});
+    const asUTC=Date.UTC(+o.year,+o.month-1,+o.day,Number(o.hour)%24,+o.minute,+o.second);
+    d=new Date(guess-(asUTC-guess));
+  }
+  return d.getTime();
+}
+/* ============ 当前时刻 ============ */
+function tick(){
+  const d=new Date();
+  $('nowSec').textContent=Math.floor(d.getTime()/1000);
+  $('nowMs').textContent=d.getTime();
+  $('nowLocal').textContent=fmtDate(d,true);
+  $('nowUtc').textContent=fmtUtc(d);
+  $('nowIso').textContent=d.toISOString();
+}
+/* ============ 时间戳 → 日期 ============ */
+function convTs(){
+  const p=parseStamp($('tsInput').value,$('tsUnit').value);
+  if(!p){['tsBig','tsUtc','tsIso','tsUnitOut','tsRel'].forEach(id=>$(id).textContent='—');return false}
+  const d=new Date(p.ms);
+  if(isNaN(d.getTime())){$('tsBig').textContent='超出可表示范围';return false}
+  $('tsBig').textContent=fmtDate(d,true);
+  $('tsUtc').textContent=fmtUtc(d);
+  $('tsIso').textContent=d.toISOString();
+  $('tsUnitOut').textContent=UNIT_NAME[p.unit]+'（'+(p.unit==='ns'?'÷10⁶':p.unit==='us'?'÷10³':'×'+(1000/UNITS[p.unit]===1?'1':1000/UNITS[p.unit]))+' 得毫秒）';
+  $('tsRel').textContent=relTime(p.ms);
+  renderTz(p.ms);
+  return true;
+}
+/* ============ 日期 → 时间戳 ============ */
+function convDt(){
+  const ms=zonedDateToMs($('dtInput').value,$('dtZone').value);
+  if(!isFinite(ms)){$('dtSec').textContent=$('dtMs').textContent='—';toast('请输入有效日期时间');return}
+  const d=new Date(ms);
+  $('dtSec').textContent=Math.floor(ms/1000);
+  $('dtMs').textContent=ms;
+  $('dtZoneOut').textContent=$('dtZone').selectedOptions[0].textContent;
+  $('dtUtc').textContent=fmtUtc(d);
+}
+/* ============ 多时区 ============ */
+const ZONES=['本地','UTC','Asia/Shanghai','Asia/Tokyo','Asia/Singapore','Europe/London','America/New_York','America/Los_Angeles','Australia/Sydney'];
+function renderTz(ms){
+  const d=new Date(ms);
+  const localStr=fmtDate(d);
+  $('tzBody').innerHTML=ZONES.map(tz=>{
+    const z=tz==='本地'?'local':tz;
+    const shown=tz==='UTC'?fmtUtc(d).replace(' UTC',''):fmtTz(d,z);
+    let diff='—';
+    if(tz!=='本地'){
+      const t=zonedDateToMs(shown,z);
+      if(isFinite(t)){
+        const mins=Math.round((t-(new Date(shown).getTime()))/60000);
+        diff=(mins>=0?'+':'')+(Math.floor(Math.abs(mins)/60))+' 小时 '+(Math.abs(mins)%60)+' 分';
+      }
+    }else diff='基准';
+    return '<tr><td>'+tz+'</td><td class="mono">'+shown+'</td><td>'+shown.slice(0,10)+'</td><td>'+diff+'</td></tr>';
+  }).join('');
+}
+/* ============ 批量 ============ */
+let batchRows=[];
+function parseLine(line,unit){
+  const s=line.trim();if(!s)return null;
+  const p=parseStamp(s,unit);
+  if(p)return p;
+  const iso=s.replace(' ','T');
+  const ms=Date.parse(iso);
+  return isFinite(ms)?{ms:ms,unit:'text'}:null;
+}
+function convBatch(){
+  const lines=$('batchIn').value.split(/\r?\n/).filter(x=>x.trim());
+  batchRows=[];
+  const out=lines.map((line,i)=>{
+    const p=parseLine(line,$('batchUnit').value);
+    if(!p)return [i+1,line,'无法解析','—','—'];
+    const d=new Date(p.ms);
+    return [i+1,line,fmtDate(d,true),fmtUtc(d),Math.floor(p.ms/1000)];
+  });
+  batchRows=out;
+  $('batchBody').innerHTML=out.length?out.map(r=>'<tr><td>'+r[0]+'</td><td class="mono">'+esc(r[1])+'</td><td class="mono">'+esc(r[2])+'</td><td class="mono">'+esc(r[3])+'</td><td class="mono">'+esc(r[4])+'</td></tr>').join(''):'<tr><td colspan="5" style="color:var(--dim)">等待输入…</td></tr>';
+  $('batchCount').textContent=lines.length+' 行';
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+/* ============ 事件 ============ */
+$('themeBtn').onclick=()=>{
+  const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=next;save(K_THEME,next);
+};
+$('copyNowSec').onclick=()=>copy($('nowSec').textContent,'已复制秒级时间戳');
+$('copyNowMs').onclick=()=>copy($('nowMs').textContent,'已复制毫秒级时间戳');
+$('fillNow').onclick=()=>{$('tsInput').value=$('nowSec').textContent;convTs();toast('已填入当前秒戳')};
+$('convBtn').onclick=convTs;
+$('tsInput').addEventListener('keydown',e=>{if(e.key==='Enter')convTs()});
+$('tsInput').addEventListener('input',()=>{if($('tsInput').value.trim())convTs()});
+$('tsNowBtn').onclick=()=>{$('tsInput').value=Date.now();$('tsUnit').value='ms';convTs()};
+$('tsClearBtn').onclick=()=>{$('tsInput').value='';convTs()};
+$('dtBtn').onclick=convDt;
+$('dtInput').addEventListener('keydown',e=>{if(e.key==='Enter')convDt()});
+$('dtNowBtn').onclick=()=>{const d=new Date();$('dtInput').value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());$('dtZone').value='local';convDt()};
+$('tzBtn').onclick=()=>{const v=$('tzTs').value.trim();const p=v?parseStamp(v,'auto'):{ms:Date.now()};if(!p){toast('请输入有效时间戳');return}renderTz(p.ms)};
+$('batchBtn').onclick=convBatch;
+$('batchIn').addEventListener('input',convBatch);
+$('batchClear').onclick=()=>{$('batchIn').value='';convBatch()};
+$('batchCopy').onclick=()=>{
+  if(!batchRows.length){toast('暂无结果');return}
+  copy(batchRows.map(r=>r.join('\t')).join('\n'),'已复制 '+batchRows.length+' 行 TSV');
+};
+$('batchCsv').onclick=()=>{
+  if(!batchRows.length){toast('暂无结果');return}
+  const csv='\ufeff'+[['序号','输入','本地时间','UTC','秒级时间戳'],...batchRows].map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='时间戳批量转换.csv';a.click();URL.revokeObjectURL(url);
+  toast('已下载 CSV');
+};
+/* ============ 初始化 ============ */
+document.documentElement.dataset.theme=load(K_THEME,'dark');
+tick();setInterval(tick,1000);
+$('dtInput').value=(()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())})();
+convDt();convTs();renderTz(Date.now());
+</script>
+</body>
+</html>

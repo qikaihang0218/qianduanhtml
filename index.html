@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>前端工具集 · HTML Tools</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234c8dff'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E2%89%A1%3C/text%3E%3C/svg%3E">
-<meta name="description" content="26 个纯前端单文件 HTML 工具：格式化、编码、正则、文本、数据、设计、运维、时间、学习等，全部在浏览器本地运行。">
+<meta name="description" content="28 个纯前端单文件 HTML 工具：格式化、编码、正则、文本、数据、设计、运维、时间、学习等，全部在浏览器本地运行。">
 <style>
   :root{
     --bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;
@@ -159,7 +159,7 @@
 </div>
 
 <footer>
-  <b>前端工具集</b> · 26 个单文件 HTML 工具<br>
+  <b>前端工具集</b> · 28 个单文件 HTML 工具<br>
   绝大多数工具可离线使用（动态离子选择器需联网获取天气与定位；网络运维工具箱的连通检测按需直连你填写的地址）· 收藏与使用记录仅保存在本机浏览器
 </footer>
 <div class="toast" id="toast"></div>
@@ -180,6 +180,7 @@ const TOOLS = [
   // 设计辅助
   {n:'DeepSeek 颜色选择器',f:'DeepSeek-颜色选择器HTML代码.html',c:'设计辅助',i:'◐',col:'#f27bb5',d:'颜色与渐变选择器：自定义色标、实时预览与一键复制 CSS',t:['颜色','渐变']},
   {n:'配色可访问性检查台',f:'配色可访问性检查台.html',c:'设计辅助',i:'◑',col:'#f27bb5',d:'WCAG 对比度评分与 AA / AAA 判定，5 种 HSL 配色方案，红绿蓝色盲模拟与 12 组预设',t:['WCAG','对比度','色盲'],new:1},
+  {n:'CSS 样式生成器',f:'CSS样式生成器.html',c:'设计辅助',i:'✦',col:'#f27bb5',d:'可视化调线性 / 径向 / 锥形渐变、多层 box-shadow、圆角与边框，实时预览与一键复制 CSS',t:['CSS','渐变','阴影','圆角'],new:1},
   {n:'字体排版预览台',f:'字体排版预览台.html',c:'设计辅助',i:'Aa',col:'#f27bb5',d:'19 种字体 Stack，字号 / 行距 / 字重 / 字间距调节，中英代码三样例，CSS 一键复制',t:['字体','排版','CSS'],new:1},
   {n:'单位换算大全',f:'单位换算大全.html',c:'实用工具',i:'⇄',col:'#ffc861',d:'12 类约 80 种单位：长度 / 面积 / 温度 / 数据 / 进制等，温度线性公式、KiB 双口径与全单位对照表',t:['换算','单位'],new:1},
 
@@ -193,6 +194,7 @@ const TOOLS = [
   {n:'大成法口诀',f:'大成法口诀.html',c:'学习工具',i:'氣',col:'#4ec9b0',d:'意拳七步修习口诀静态诵读页：竖排右起、逐句朗读、木鱼 / 古琴背景音、竖排书法风存图',t:['诵读','竖排']},
   {n:'汉字转拼音',f:'汉字转拼音/汉字转拼音.html',c:'语言工具',i:'拼',col:'#a8d275',d:'词组优先消歧多音字，四种音调样式、四种注音视图，点击改读，可复制 Ruby 与导出 txt',t:['拼音','中文']},
   {n:'世界时钟与会议协调',f:'世界时钟与会议协调.html',c:'时间工具',i:'🌐',col:'#ffc861',d:'23 城市实时时钟（Intl 时区含夏令时）、会议时间换算、跨时区共同工作时段检测',t:['时区','会议'],new:1},
+  {n:'Unix 时间戳转换台',f:'Unix时间戳转换台.html',c:'时间工具',i:'⏱',col:'#ffc861',d:'秒 / 毫秒 / 微秒 / 纳秒时间戳与日期互转，批量转换、多时区对照、当前时刻实时更新，自动识别单位',t:['时间戳','Unix','时区'],new:1},
   {n:'时间计算台',f:'时间计算台.html',c:'时间工具',i:'◷',col:'#ffc861',d:'番茄钟 + 自定义倒计时 + 时间差（含工作日）+ 日期加减推算，基于时间戳精确计时',t:['番茄钟','倒计时']},
 
   // 阅读与媒体
