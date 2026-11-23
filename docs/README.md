@@ -84,8 +84,12 @@
 | 26 | [网络运维全能工具箱](./网络运维全能工具箱.md) | `网络运维全能工具箱.html` | `网络运维全能工具箱 · NetOps Toolkit` | 14 模块：IP/CIDR 计算、地址转换、端口/MAC 速查、命令生成、60 条运维常用命令、Ping 与接口探测、传输估算 | `localStorage` | 按需外联（连通检测） |
 | 27 | [Unix时间戳转换台](./Unix时间戳转换台.md) | `Unix时间戳转换台.html` | `Unix 时间戳转换台 · Timestamp Lab` | 秒/毫秒/微秒/纳秒与日期互转、批量转换、9 时区对照与当前时刻刷新 | `localStorage` | 无 |
 | 28 | [CSS样式生成器](./CSS样式生成器.md) | `CSS样式生成器.html` | `CSS 样式生成器 · CSS Visual Builder` | 渐变 / 多层阴影 / 圆角边框可视化调参与 CSS 一键复制 | `localStorage` | 无 |
+| 29 | [JSON树查看器](./JSON树查看器.md) | `JSON树查看器.html` | `JSON 树查看与 JSONPath 查询 · JSON Tree` | 折叠树 + 类型着色 + 自写 JSONPath 引擎，点击复制节点路径 | `localStorage` | 无 |
+| 30 | [HTTP状态码与MIME速查](./HTTP状态码与MIME速查.md) | `HTTP状态码与MIME速查.html` | `HTTP 状态码与 MIME 速查 · HTTP Reference` | 62 状态码 + 62 MIME + 9 方法 + 23 请求头，筛选搜索一键复制 | `localStorage` | 无 |
+| 31 | [AA账单分摊器](./AA账单分摊器.md) | `AA账单分摊器.html` | `AA 账单分摊器 · Split Bill` | 人头 / 权重分摊与最少笔数转账结算，分币精确 | `localStorage` | 无 |
+| 32 | [Emoji与符号速查](./Emoji与符号速查.md) | `Emoji与符号速查.html` | `Emoji 与符号速查 · Symbol Hub` | 230 个 Emoji 与符号分 9 类，搜索、点击复制、收藏与最近使用 | `localStorage` | 无 |
 
-### 需要联网的四个工具（其余 24 个零外联）
+### 需要联网的四个工具（其余 28 个零外联）
 
 | 工具 | 外联内容 | 断网表现 |
 | ---- | ---- | ---- |

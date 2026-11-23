@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON 树查看与 JSONPath 查询 · JSON Tree</title>
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76;--key:#9b7bff;--str:#57c26b;--num:#ffc861;--bool:#62d0e8;--null:#8b93a1;--shadow:0 4px 18px rgba(0,0,0,.22)}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42;--key:#7c4dff;--str:#2e9b48;--num:#c98600;--bool:#0f8fa8;--null:#6b7482;--shadow:0 4px 18px rgba(30,40,60,.1)}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:auto;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .mono,textarea,input{font-family:"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  .titlebar{display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  button,input,textarea,select{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  textarea,input{cursor:text}button:hover{border-color:var(--accent)}button.primary{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}
+  html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}button.icon{padding:4px 9px;font-size:13px}
+  .wrap{max-width:1200px;margin:0 auto;padding:16px 18px 50px}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:12px}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--accent)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+  textarea{width:100%;min-height:150px;resize:vertical;padding:10px;line-height:1.6;font-size:12px}
+  .tree{font-family:"Cascadia Code",Consolas,monospace;font-size:12px;line-height:1.75;overflow:auto;max-height:62vh}
+  .node{white-space:nowrap}
+  .node .toggle{display:inline-block;width:14px;color:var(--dim);cursor:pointer;user-select:none;text-align:center}
+  .node .toggle:hover{color:var(--accent)}
+  .node .k{color:var(--key);cursor:pointer}.node .k:hover{text-decoration:underline}
+  .node .colon{color:var(--dim)}
+  .node .str{color:var(--str)}.node .num{color:var(--num)}.node .bool{color:var(--bool)}.node .null{color:var(--null)}
+  .node .meta{color:var(--dim);font-size:11px}
+  .node .children{padding-left:18px;border-left:1px dashed var(--line);margin-left:6px}
+  .node.hidden>.children{display:none}
+  mark{background:var(--hit);color:#1b1d21;padding:0 1px;border-radius:2px}
+  .stat{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--dim)}
+  .stat b{color:var(--fg);font-family:Consolas,monospace}
+  .res-list{display:flex;flex-direction:column;gap:5px;max-height:300px;overflow:auto}
+  .res{padding:6px 9px;background:var(--bg3);border:1px solid var(--line);border-radius:5px;font-size:11.5px;cursor:pointer}
+  .res:hover{border-color:var(--accent)}
+  .res .p{color:var(--accent);word-break:break-all}.res .v{color:var(--fg);font-family:Consolas,monospace;word-break:break-all}
+  .err{color:var(--err);font-size:12px}
+  .hint{color:var(--dim);font-size:11.5px;line-height:1.9}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}.titlebar .sub{display:none}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">{}</div><h1>JSON 树查看与 JSONPath 查询</h1><span class="sub">JSON Tree</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="wrap"><div class="grid">
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="card">
+      <h3>JSON 输入</h3>
+      <textarea id="src" spellcheck="false" placeholder='粘贴 JSON，例如：{"name":"测试","items":[1,2,3]}'></textarea>
+      <div class="btns" style="margin-top:9px">
+        <button class="primary" id="parseBtn">解析</button><button id="demoBtn">示例</button><button id="clearBtn">清空</button>
+      </div>
+      <div class="err" id="errBox" style="margin-top:8px"></div>
+      <div class="stat" id="statBox" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h3>JSONPath 查询</h3>
+      <div class="row"><input type="text" id="jpInput" placeholder="$.items[0].name" style="flex:1" spellcheck="false"><button class="primary" id="jpBtn">查询</button></div>
+      <div class="hint">支持 <b>$</b> · <b>.key</b> · <b>['key']</b> · <b>[n]</b> · <b>[*]</b> · <b>..key</b> 递归 · <b>[a:b]</b> 切片</div>
+      <div class="res-list" id="jpRes" style="margin-top:9px"></div>
+      <div class="hint" id="jpCount" style="margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>结构树 <span class="sp"></span><span class="hint" style="font-weight:400">点击键名复制路径 · 点击 ▶ 折叠</span></h3>
+    <div class="row">
+      <input type="text" id="search" placeholder="搜索键名或值（高亮）" style="flex:1">
+      <button id="expandAll">展开全部</button><button id="collapseAll">折叠全部</button>
+    </div>
+    <div class="tree" id="tree"><div class="hint">等待解析 JSON…</div></div>
+  </div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const K_THEME='jsontree.theme.v1';
+let rootData=null, searchTerm='';
+function load(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let toastTimer=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),1800)}
+async function copy(text,msg){
+  try{await navigator.clipboard.writeText(text);toast(msg||'已复制')}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg||'已复制')}catch(_){toast('复制失败')}document.body.removeChild(ta)}
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function hl(s){const t=esc(s);if(!searchTerm)return t;const re=new RegExp('('+searchTerm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');return t.replace(re,'<mark>$1</mark>')}
+/* ============ 解析与统计 ============ */
+function parse(){
+  const raw=$('src').value.trim();
+  if(!raw){$('tree').innerHTML='<div class="hint">等待解析 JSON…</div>';$('errBox').textContent='';rootData=null;return}
+  try{
+    rootData=JSON.parse(raw);
+    $('errBox').textContent='';
+    renderTree();
+    const stats={obj:0,arr:0,str:0,num:0,bool:0,null:0,maxDepth:0};
+    (function walk(v,d){stats.maxDepth=Math.max(stats.maxDepth,d);
+      if(v===null){stats.null++;return}
+      if(Array.isArray(v)){stats.arr++;v.forEach(x=>walk(x,d+1))}
+      else if(typeof v==='object'){stats.obj++;Object.values(v).forEach(x=>walk(x,d+1))}
+      else if(typeof v==='string')stats.str++;
+      else if(typeof v==='number')stats.num++;
+      else if(typeof v==='boolean')stats.bool++;
+    })(rootData,0);
+    const total=stats.obj+stats.arr+stats.str+stats.num+stats.bool+stats.null;
+    $('statBox').innerHTML='<span>节点 <b>'+total+'</b></span><span>对象 <b>'+stats.obj+'</b></span><span>数组 <b>'+stats.arr+'</b></span><span>字符串 <b>'+stats.str+'</b></span><span>数字 <b>'+stats.num+'</b></span><span>深度 <b>'+stats.maxDepth+'</b></span>';
+  }catch(e){$('errBox').textContent='解析失败：'+e.message;$('tree').innerHTML='<div class="err">JSON 格式有误</div>';rootData=null}
+}
+/* ============ 树渲染 ============ */
+function scalarHtml(v){
+  if(v===null)return '<span class="null">null</span>';
+  if(typeof v==='string')return '<span class="str">"'+hl(v)+'"</span>';
+  if(typeof v==='number')return '<span class="num">'+hl(String(v))+'</span>';
+  if(typeof v==='boolean')return '<span class="bool">'+v+'</span>';
+  return '<span>'+hl(String(v))+'</span>';
+}
+function isContainer(v){return v!==null&&typeof v==='object'}
+function buildNode(k,v,path){
+  const container=isContainer(v);
+  const cnt=container?(Array.isArray(v)?v.length:Object.keys(v).length):0;
+  const keyHtml=k===null?'<span class="meta">root</span>':'<span class="k" data-path="'+esc(path)+'">'+hl(k)+'</span><span class="colon">: </span>';
+  let head=keyHtml;
+  if(container){
+    const tag=Array.isArray(v)?'['+cnt+' 项]':'{'+cnt+' 键}';
+    head+='<span class="meta">'+tag+'</span>';
+  }else head+=scalarHtml(v);
+  let html='<div class="node"><span class="toggle" data-tog="1">▾</span>'+head+'</div>';
+  if(container){
+    html+='<div class="children">';
+    if(Array.isArray(v))v.forEach((x,i)=>html+=buildNode(String(i),x,path+'['+i+']'));
+    else Object.keys(v).forEach(key=>html+=buildNode(key,v[key],path+(/^[A-Za-z_$][\w$]*$/.test(key)?'.'+key:"['"+key.replace(/'/g,"\\'")+"']")));
+    html+='</div>';
+  }
+  return html;
+}
+function renderTree(){
+  if(rootData===null){$('tree').innerHTML='<div class="err">JSON 格式有误</div>';return}
+  $('tree').innerHTML=buildNode(null,rootData,'$');
+  $('tree').querySelectorAll('[data-tog]').forEach(el=>el.onclick=()=>{
+    const node=el.closest('.node');if(!node.nextElementSibling||!node.nextElementSibling.classList.contains('children'))return;
+    node.classList.toggle('hidden');el.textContent=node.classList.contains('hidden')?'▸':'▾';
+  });
+  $('tree').querySelectorAll('[data-path]').forEach(el=>el.onclick=()=>copy(el.dataset.path,'已复制路径'));
+}
+/* ============ JSONPath ============ */
+function tokenize(path){
+  let s=path.trim();
+  if(!s.startsWith('$'))throw Error('路径须以 $ 开头');
+  s=s.slice(1);
+  const toks=[];let i=0;
+  while(i<s.length){
+    if(s[i]==='.'){
+      if(s[i+1]==='.'){
+        toks.push({t:'recursive'});i+=2;
+        let rname='';
+        while(i<s.length&&!/[.[\]]/.test(s[i]))rname+=s[i++];
+        if(!rname)throw Error('递归 descent 后缺少属性名');
+        toks.push({t:'key',v:rname});continue;
+      }
+      i++;let name='';
+      while(i<s.length&&!/[.[\]]/.test(s[i]))name+=s[i++];
+      if(!name)throw Error('空的属性名');
+      toks.push({t:'key',v:name});continue;
+    }
+    if(s[i]==='['){
+      const end=s.indexOf(']',i);
+      if(end<0)throw Error('括号未闭合');
+      const inner=s.slice(i+1,end).trim();i=end+1;
+      if(inner==='*'){toks.push({t:'wildcard'});continue}
+      if(/^['"]/.test(inner)){
+        const m=inner.match(/^(['"])(.*)\1$/);
+        if(!m)throw Error('无效的括号属性');
+        toks.push({t:'key',v:m[2]});continue;
+      }
+      if(/^-?\d+$/.test(inner)){toks.push({t:'index',v:parseInt(inner,10)});continue}
+      if(/^-?\d*\s*:\s*-?\d*\s*(:\s*-?\d+)?$/.test(inner)){
+        const parts=inner.split(':').map(x=>x.trim()===''?undefined:parseInt(x,10));
+        toks.push({t:'slice',a:parts[0],b:parts[1],step:parts[2]});continue;
+      }
+      toks.push({t:'key',v:inner});continue;
+    }
+    throw Error('无法识别的字符：'+s[i]);
+  }
+  return toks;
+}
+function applyStep(cur,tok){
+  const out=[];
+  const push=(v,path)=>out.push({v,path});
+  if(tok.t==='key'){
+    if(Array.isArray(cur))cur.forEach((x,i)=>{if(x!==null&&typeof x==='object'&&Object.prototype.hasOwnProperty.call(x,tok.v))push(x[tok.v],'['+i+'].'+tok.v)});
+    else if(cur!==null&&typeof cur==='object'&&Object.prototype.hasOwnProperty.call(cur,tok.v))push(cur[tok.v],'.'+tok.v);
+  }else if(tok.t==='index'){
+    if(Array.isArray(cur)&&tok.v>=0&&tok.v<cur.length)push(cur[tok.v],'['+tok.v+']');
+  }else if(tok.t==='wildcard'){
+    if(Array.isArray(cur))cur.forEach((x,i)=>push(x,'['+i+']'));
+    else if(cur!==null&&typeof cur==='object')Object.keys(cur).forEach(k=>push(cur[k],'.'+k));
+  }else if(tok.t==='slice'){
+    if(Array.isArray(cur)){
+      const a=tok.a===undefined?0:(tok.a<0?Math.max(0,cur.length+tok.a):tok.a);
+      const b=tok.b===undefined?cur.length:(tok.b<0?cur.length+tok.b:tok.b);
+      const step=tok.step||1;
+      for(let i=a;i<b;i+=step)push(cur[i],'['+i+']');
+    }
+  }
+  return out;
+}
+function recursiveCollect(v,key,path,out){
+  if(v!==null&&typeof v==='object'){
+    if(Object.prototype.hasOwnProperty.call(v,key))out.push({v:v[key],path:path+'.'+key});
+    if(Array.isArray(v))v.forEach((x,i)=>recursiveCollect(x,key,path+'['+i+']',out));
+    else Object.keys(v).forEach(k=>recursiveCollect(v[k],key,path+'.'+k,out));
+  }
+}
+function query(){
+  if(rootData===null){toast('请先解析 JSON');return}
+  const raw=$('jpInput').value.trim();
+  if(!raw){$('jpRes').innerHTML='';$('jpCount').textContent='';return}
+  try{
+    const toks=tokenize(raw);
+    let cur=[{v:rootData,path:'$'}];
+    for(const tok of toks){
+      if(tok.t==='recursive')continue;
+      const next=[];
+      if(tok.t==='key'&&toks.some(x=>x.t==='recursive')){
+        // 递归下降：从每个当前节点收集所有层级匹配
+        cur.forEach(c=>recursiveCollect(c.v,tok.v,c.path,next));
+      }else{
+        cur.forEach(c=>applyStep(c.v,tok).forEach(r=>next.push({v:r.v,path:c.path+r.path})));
+      }
+      cur=next;
+      if(!cur.length)break;
+    }
+    $('jpRes').innerHTML=cur.length?cur.map(r=>{
+      const val=typeof r.v==='object'?JSON.stringify(r.v):String(r.v);
+      return '<div class="res" data-path="'+esc(r.path)+'"><span class="p">'+esc(r.path)+'</span> <span class="v">= '+hl(val.slice(0,180))+'</span></div>';
+    }).join(''):'<div class="hint">无匹配结果</div>';
+    $('jpRes').querySelectorAll('[data-path]').forEach(el=>el.onclick=()=>copy(el.dataset.path,'已复制路径'));
+    $('jpCount').textContent='匹配 '+cur.length+' 项';
+  }catch(e){$('jpRes').innerHTML='<div class="err">'+esc(e.message)+'</div>';$('jpCount').textContent=''}
+}
+/* ============ 事件 ============ */
+$('parseBtn').onclick=parse;
+$('src').addEventListener('input',()=>{clearTimeout(window._t);window._t=setTimeout(parse,200)});
+$('demoBtn').onclick=()=>{
+  $('src').value=JSON.stringify({name:'示例项目',version:2,active:true,owner:{name:'张三',email:'zhang@example.com'},tags:['前端','工具','JSON'],items:[{id:1,price:29.5,inStock:true},{id:2,price:88,inStock:false},{id:3,price:12.8,inStock:true}],meta:{created:'2025-01-01',pages:120}},null,2);
+  parse();
+};
+$('clearBtn').onclick=()=>{$('src').value='';parse()};
+$('search').addEventListener('input',()=>{searchTerm=$('search').value.trim();if(rootData!==null)renderTree()});
+$('expandAll').onclick=()=>{$('tree').querySelectorAll('.node.hidden').forEach(n=>n.classList.remove('hidden'));$('tree').querySelectorAll('.toggle').forEach(t=>t.textContent='▾')};
+$('collapseAll').onclick=()=>{$('tree').querySelectorAll('.node').forEach(n=>{if(n.nextElementSibling&&n.nextElementSibling.classList.contains('children')){n.classList.add('hidden');n.querySelector('.toggle').textContent='▸'}})};
+$('jpBtn').onclick=query;
+$('jpInput').addEventListener('keydown',e=>{if(e.key==='Enter')query()});
+$('themeBtn').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;save(K_THEME,next)};
+document.documentElement.dataset.theme=load(K_THEME,'dark');
+$('src').value=JSON.stringify({name:'示例',items:[1,2,3],user:{name:'demo',ok:true}},null,2);
+parse();
+</script>
+</body>
+</html>

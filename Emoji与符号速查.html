@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emoji 与符号速查 · Symbol Hub</title>
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76;--shadow:0 4px 18px rgba(0,0,0,.22)}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42;--shadow:0 4px 18px rgba(30,40,60,.1)}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:auto;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .titlebar{display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  button,input{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  input{cursor:text}button:hover{border-color:var(--accent)}button.icon{padding:4px 9px;font-size:13px}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px 18px 50px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .row input[type=text]{flex:1;min-width:200px}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--accent)}
+  .filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+  .filters button{padding:4px 11px;font-size:11.5px}
+  .filters button.on{border-color:var(--accent);color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:7px}
+  .sym{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:66px;background:var(--bg3);border:1px solid var(--line);border-radius:7px;cursor:pointer;transition:.12s;padding:6px 4px}
+  .sym:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .sym .ch{font-size:25px;line-height:1.1}
+  .sym .nm{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .sym.recent .ch::after{content:''}
+  .hint{color:var(--dim);font-size:11.5px;line-height:1.9}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:760px){.titlebar .sub{display:none}.grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">☺</div><h1>Emoji 与符号速查</h1><span class="sub">Symbol Hub</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="wrap">
+  <div class="card">
+    <div class="row">
+      <input type="text" id="search" placeholder="搜索名称或关键词，如 笑 / 箭头 / heart / check" style="flex:1">
+      <span class="badge" id="count"></span>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div class="hint" style="margin:0">点击任意符号即复制到剪贴板 · 最近使用会保存在本机</div>
+  </div>
+  <div id="sections"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const K_THEME='symbolhub.theme.v1',K_RECENT='symbolhub.recent.v1',K_FAV='symbolhub.fav.v1';
+function load(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let toastTimer=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),1200)}
+async function copy(text,msg){
+  try{await navigator.clipboard.writeText(text);toast(msg||('已复制 '+text))}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg||'已复制')}catch(_){toast('复制失败')}document.body.removeChild(ta)}
+}
+/* ============ 数据：[字符, 名称, 关键词] ============ */
+const CATS=[
+  {name:'笑脸与人物',key:'face',items:[
+    ['😀',' grin 笑','笑 开心 happy'],['😃','大笑','笑 开心 happy'],['😄','笑脸','笑 开心'],['😁','露齿笑','笑 开心'],
+    ['😆','眯眼笑','笑 大笑'],['😅','苦笑','笑 汗 尴尬'],['😂','笑哭','笑 泪 开心'],['🤣','打滚笑','笑 搞笑'],
+    ['😊','微笑','笑 害羞 开心'],['😇','天使','天使 光环'],['🙂','浅笑','笑'],['🙃','倒脸','搞笑 反转'],
+    ['😉','眨眼','笑 调情'],['😍','花痴','爱 喜欢 心'],['🥰','喜爱','爱 心 喜欢'],['😘','飞吻','吻 爱'],
+    ['😋','馋嘴','吃 美味'],['😜','吐舌眨眼','搞笑 调皮'],['🤪','搞怪','搞笑 疯'],['😎','墨镜','酷 太阳镜'],
+    ['🥳','庆祝','派对 开心'],['😏','得意','坏笑 得意'],['😴','睡觉','睡 困'],['🤔','思考','想 疑问'],
+    ['😭','大哭','哭 泪 伤心'],['😢','流泪','哭 泪 伤心'],['😡','生气','怒 愤怒'],['🤯','震惊','惊 爆炸头'],
+    ['😱','尖叫','惊 恐'],['🥺','可怜','求 委屈'],['😶','无语','沉默 无语'],['😐','面无表情','冷漠 一般'],
+    ['🤝','握手','合作 约定'],['👏','鼓掌','掌声 赞'],['👍','点赞','好 赞 ok'],['👎','踩','差 反对'],
+    ['🙏','合十','感谢 拜托 祈祷'],['✌️','胜利','耶 胜利'],['🤞','祈好运','祈祷 运气'],['👌','OK','好 ok'],
+    ['💪','肌肉','加油 力量'],['👋','挥手','你好 再见 打招呼'],['🧠','大脑','思考 智慧'],['👀','眼睛','看 围观']
+  ]},
+  {name:'爱心与情感',key:'heart',items:[
+    ['❤️','红心','爱 心 喜欢'],['🧡','橙心','爱 心'],['💛','黄心','爱 心'],['💚','绿心','爱 心'],
+    ['💙','蓝心','爱 心'],['💜','紫心','爱 心'],['🖤','黑心','爱 心 暗'],['🤍','白心','爱 心 纯'],
+    ['💔','心碎','伤心 分手'],['💖','闪光心','爱 心 闪'],['💕','双心','爱 心 情侣'],['💯','满分','100 赞 满分'],
+    ['✨','闪光','闪 亮 魔法'],['⭐','星星','星 收藏'],['🌟','闪耀星','星 亮'],['🔥','火','热 火 热门'],
+    ['🎉','礼炮','庆祝 派对 喜'],['🎊','彩球','庆祝 派对'],['🎁','礼物','礼 送 礼物']
+  ]},
+  {name:'动物与自然',key:'animal',items:[
+    ['🐶','狗','犬 小狗'],['🐱','猫','小猫 猫咪'],['🐭','老鼠','鼠'],['🐹','仓鼠','鼠 可爱'],
+    ['🐰','兔子','兔'],['🦊','狐狸','狐'],['🐻','熊','熊'],['🐼','熊猫','熊猫 国宝'],
+    ['🐨','考拉','树袋熊'],['🐯','老虎','虎'],['🦁','狮子','狮'],['🐮','牛','牛'],
+    ['🐷','猪','猪'],['🐸','青蛙','蛙'],['🐵','猴子','猴'],['🐔','鸡','鸡'],
+    ['🐧','企鹅','企鹅'],['🐦','鸟','鸟'],['🦋','蝴蝶','蝶'],['🐝','蜜蜂','蜂'],
+    ['🌸','樱花','花 春'],['🌹','玫瑰','花 爱'],['🌻','向日葵','花 太阳'],['🌈','彩虹','彩虹 雨后'],
+    ['☀️','太阳','晴 太阳 天气'],['🌙','月亮','月 夜'],['⛅','多云','云 天气'],['❄️','雪花','雪 冬 冷'],
+    ['🌊','海浪','海 浪 水']
+  ]},
+  {name:'食物与饮品',key:'food',items:[
+    ['🍎','苹果','果 吃'],['🍊','橘子','果 吃'],['🍋','柠檬','果 酸'],['🍉','西瓜','果 吃'],
+    ['🍇','葡萄','果 吃'],['🍓','草莓','果 吃'],['🍑','桃子','果 吃'],['🥑','牛油果','果 鳄梨'],
+    ['🍔','汉堡','吃 快餐'],['🍟','薯条','吃 快餐'],['🍕','披萨','吃 快餐'],['🌮','塔可','吃 墨西哥'],
+    ['🍜','拉面','吃 面 面食'],['🍣','寿司','吃 日料'],['🍱','便当','吃 盒饭'],['🥟','饺子','吃 水饺'],
+    ['🍚','米饭','吃 饭'],['🥗','沙拉','吃 健康'],['🍰','蛋糕','甜 吃 生日'],['🍦','冰淇淋','甜 冰'],
+    ['🍫','巧克力','甜 吃'],['☕','咖啡','喝 咖啡 饮品'],['🍵','茶','喝 茶 饮品'],['🧋','奶茶','喝 奶茶 饮品'],
+    ['🍺','啤酒','喝 酒'],['🥂','干杯','酒 庆祝']
+  ]},
+  {name:'符号与标记',key:'symbol',items:[
+    ['✅','对勾','完成 通过 ok 检查'],['❌','叉号','错误 失败 取消'],['⚠️','警告','注意 警示'],['❓','问号','疑问 问'],
+    ['❗','感叹号','注意 重要'],['💡','灯泡','想法 灵感 点子'],['🔔','铃铛','提醒 通知'],['🔕','静音铃','静音 关闭通知'],
+    ['🔒','锁','安全 加密 锁'],['🔓','开锁','解锁 安全'],['🔑','钥匙','密码 钥匙'],['💰','钱袋','钱 金钱 财富'],
+    ['💵','美元','钱 美元 钞票'],['🛒','购物车','购物 买 电商'],['📌','图钉','置顶 标记'],['📎','回形针','附件 链接'],
+    ['✂️','剪刀','剪 剪切'],['📅','日历','日期 日程'],['📊','柱状图','图表 数据 统计'],['📈','上升图','涨 增长 图表'],
+    ['📉','下降图','跌 下降 图表'],['🏠','房子','家 首页 房子'],['✈️','飞机','旅行 航班 飞机'],['🚗','汽车','车 开车'],
+    ['⚡','闪电','快 电 闪电'],['🎯','靶心','目标 精准'],['🏆','奖杯','冠军 赢 奖励'],['🥇','金牌','第一 冠军 奖牌']
+  ]},
+  {name:'数学符号',key:'math',items:[
+    ['＋','全角加号','加 数学 plus'],['－','全角减号','减 数学 minus'],['×','乘号','乘 数学 叉'],['÷','除号','除 数学'],
+    ['＝','全角等号','等于 数学'],['≠','不等号','不等于 数学'],['≈','约等号','约等于 近似'],['≡','恒等号','恒等 数学'],
+    ['≤','小于等于','小于 等于 数学'],['≥','大于等于','大于 等于 数学'],['±','正负号','正负 数学'],['∞','无穷','无限 数学 infinity'],
+    ['∑','求和','Sigma 求和 数学'],['∏','求积','Pi 求积 数学'],['√','根号','平方根 数学'],['∫','积分','积分 数学'],
+    ['∂','偏导数','偏导 数学'],['∇','Nabla','梯度 倒三角 数学'],['∈','属于','属于 集合 数学'],['∉','不属于','不属于 集合 数学'],
+    ['⊂','真子集','子集 集合 数学'],['∪','并集','并集 集合 数学'],['∩','交集','交集 集合 数学'],['∅','空集','空集 集合 数学'],
+    ['∴','所以','因此 数学'],['∵','因为','数学'],['°','度','角度 温度 degree'],['‰','千分号','千分比 百分']
+  ]},
+  {name:'箭头与指示',key:'arrow',items:[
+    ['←','左箭头','左 箭头 left'],['→','右箭头','右 箭头 right'],['↑','上箭头','上 箭头 up'],['↓','下箭头','下 箭头 down'],
+    ['↔','左右箭头','双向 箭头'],['↕','上下箭头','双向 箭头'],['↖','左上箭头','斜 箭头'],['↗','右上箭头','斜 箭头'],
+    ['↙','左下箭头','斜 箭头'],['↘','右下箭头','斜 箭头'],['⇄','交换箭头','交换 双向'],['⇅','上下交换','交换 双向'],
+    ['⇒','推出','推导 箭头 数学'],['⇔','等价','等价 双向 数学'],['➜','实心箭头','箭头 右'],['➔','粗箭头','箭头 右'],
+    ['➤','三角箭头','箭头 播放'],['⟵','长左箭头','左 长箭头'],['⟶','长右箭头','右 长箭头'],['⟷','长双向箭头','双向 长箭头'],
+    ['↻','顺时针','循环 刷新 顺时针'],['↺','逆时针','循环 刷新 逆时针'],['⟲','逆时针开箭','循环 箭头'],['⟳','顺时针开箭','循环 箭头']
+  ]},
+  {name:'货币与单位',key:'currency',items:[
+    ['¥','人民币','元 钱 人民币 CNY'],['$','美元','美元 钱 USD dollar'],['€','欧元','欧元 钱 EUR'],['£','英镑','英镑 钱 GBP'],
+    ['₩','韩元','韩元 KRW'],['₹','卢比','印度 卢比 INR'],['₽','卢布','俄罗斯 卢布 RUB'],['₺','里拉','土耳其 里拉'],
+    ['¢','美分','分 美分 cent'],['§','章节','章节 段落 section'],['¶','段落','段落 paragraph'],['©','版权','版权 copyright'],
+    ['®','注册商标','注册 商标'],['™','商标','商标 trademark'],['₱','比索','菲律宾 比索'],['₴','格里夫纳','乌克兰 货币']
+  ]},
+  {name:'中文与标点',key:'cn',items:[
+    ['，','逗号','中文 逗号 标点'],['。','句号','中文 句号 标点'],['、','顿号','中文 顿号 标点'],['；','分号','中文 分号 标点'],
+    ['：','冒号','中文 冒号 标点'],['？','问号','中文 问号 标点'],['！','感叹号','中文 感叹 标点'],['“”','双引号','中文 引号 标点'],
+    ['‘’','单引号','中文 引号 标点'],['（）','括号','中文 括号 标点'],['【】','方括号','中文 括号 标点'],['《》','书名号','中文 书名号 标点'],
+    ['〈〉','单书名号','中文 书名号'],['—','破折号','中文 破折号 标点'],['…','省略号','中文 省略 标点'],['·','间隔号','中文 间隔号 标点']
+  ]}
+];
+/* ============ 渲染 ============ */
+let recent=load(K_RECENT,[]),favs=load(K_FAV,[]),curCat='all';
+function keyOf(item){return item[0]}
+function renderFilters(){
+  $('filters').innerHTML=[['all','全部'],['recent','最近使用'],['fav','我的收藏'],...CATS.map(c=>[c.key,c.name])]
+    .map(([k,n])=>'<button data-c="'+k+'" class="'+(k===curCat?'on':'')+'">'+n+'</button>').join('');
+}
+function symHtml(item){
+  const ch=item[0],nm=item[1],key=keyOf(item);
+  const star=favs.includes(key)?'★':'☆';
+  return '<div class="sym" data-ch="'+esc(ch)+'" data-key="'+esc(key)+'" title="'+esc(nm)+' · 点击复制（右键收藏）"><span class="ch">'+esc(ch)+'</span><span class="nm">'+(nm||'&nbsp;')+'</span><span style="position:absolute;top:2px;right:4px;font-size:10px;color:'+(favs.includes(key)?'var(--hit)':'var(--dim)')+'">'+star+'</span></div>';
+}
+function render(){
+  const q=$('search').value.trim().toLowerCase();
+  const sections=[];
+  if(curCat==='recent'){
+    const list=recent.map(k=>ALL.find(x=>keyOf(x)===k)).filter(Boolean);
+    sections.push(['最近使用',list]);
+  }else if(curCat==='fav'){
+    const list=favs.map(k=>ALL.find(x=>keyOf(x)===k)).filter(Boolean);
+    sections.push(['我的收藏',list]);
+  }else{
+    CATS.forEach(c=>{
+      if(curCat!=='all'&&curCat!==c.key)return;
+      const list=c.items.filter(it=>!q||(it[0]+' '+it[1]+' '+it[2]).toLowerCase().includes(q));
+      if(list.length)sections.push([c.name+' <span class="badge">'+list.length+'</span>',list]);
+    });
+  }
+  let total=0;
+  $('sections').innerHTML=sections.length?sections.map(([title,list])=>{
+    total+=list.length;
+    return '<div class="card"><h3>'+title+'</h3><div class="grid">'+list.map(symHtml).join('')+'</div></div>';
+  }).join(''):'<div class="card"><div class="hint">没有匹配的符号，换个关键词试试</div></div>';
+  $('count').textContent=total+' 项';
+  $('sections').querySelectorAll('.sym').forEach(el=>{
+    el.onclick=()=>{
+      copy(el.dataset.ch);
+      recent=[el.dataset.key,...recent.filter(k=>k!==el.dataset.key)].slice(0,24);
+      save(K_RECENT,recent);
+    };
+    el.oncontextmenu=e=>{
+      e.preventDefault();
+      const k=el.dataset.key;
+      favs=favs.includes(k)?favs.filter(x=>x!==k):[...favs,k];
+      save(K_FAV,favs);renderFilters();render();
+      toast(favs.includes(k)?'已收藏':'已取消收藏');
+    };
+  });
+}
+const ALL=CATS.flatMap(c=>c.items);
+/* ============ 事件 ============ */
+$('filters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curCat=b.dataset.c;renderFilters();render()});
+$('search').addEventListener('input',render);
+$('themeBtn').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;save(K_THEME,next)};
+document.documentElement.dataset.theme=load(K_THEME,'dark');
+renderFilters();render();
+</script>
+</body>
+</html>

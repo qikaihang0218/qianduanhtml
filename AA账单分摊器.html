@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AA 账单分摊器 · Split Bill</title>
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76;--shadow:0 4px 18px rgba(0,0,0,.22)}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42;--shadow:0 4px 18px rgba(30,40,60,.1)}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:auto;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .mono,input{font-family:"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  .titlebar{display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  button,input,select{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  input{cursor:text}button:hover{border-color:var(--accent)}button.primary{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}
+  html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}button.icon{padding:4px 9px;font-size:13px}
+  button.danger{color:var(--err)}button.danger:hover{border-color:var(--err)}
+  .wrap{max-width:1080px;margin:0 auto;padding:16px 18px 50px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--accent)}
+  .full{grid-column:1/-1}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+  .row input[type=text]{flex:1;min-width:100px}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+  .members{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .member{background:var(--bg3);border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:12px;display:flex;align-items:center;gap:6px}
+  .member .dot{width:8px;height:8px;border-radius:50%}
+  .member .x{cursor:pointer;color:var(--dim)}.member .x:hover{color:var(--err)}
+  .tablewrap{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:7px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:500;font-size:11px;position:sticky;top:0;background:var(--bg2)}
+  td.num{text-align:right;font-family:Consolas,monospace}
+  .tag{font-size:10.5px;padding:2px 7px;border-radius:12px;border:1px solid var(--line);color:var(--dim)}
+  .tag.equal{color:var(--accent);border-color:var(--accent)}
+  .tag.weight{color:var(--hit);border-color:var(--hit)}
+  .checks{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+  .checks label{font-size:11px;background:var(--bg3);border:1px solid var(--line);border-radius:5px;padding:3px 7px;cursor:pointer;display:flex;align-items:center;gap:4px}
+  .checks input{width:auto;padding:0;margin:0;accent-color:var(--accent)}
+  .bill{padding:10px;border:1px solid var(--line);border-radius:7px;margin-bottom:8px;background:var(--bg3)}
+  .bill .top{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .bill input[type=text]{flex:1;min-width:90px}
+  .bill input[type=number]{width:90px}
+  .summary{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .sc{background:var(--bg3);border:1px solid var(--line);border-radius:7px;padding:10px 12px}
+  .sc .nm{font-size:12px;display:flex;align-items:center;gap:6px}
+  .sc .nm .dot{width:8px;height:8px;border-radius:50%}
+  .sc .paid{color:var(--dim);font-size:11px;margin-top:4px}
+  .sc .net{font-family:Consolas,monospace;font-size:17px;font-weight:600;margin-top:2px}
+  .pos{color:var(--ok)}.neg{color:var(--err)}.zero{color:var(--dim)}
+  .transfer{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;background:var(--bg3);flex-wrap:wrap}
+  .transfer .from{color:var(--err);font-weight:600}.transfer .to{color:var(--ok);font-weight:600}
+  .transfer .amt{font-family:Consolas,monospace;font-size:15px;color:var(--hit);font-weight:600}
+  .transfer .arrow{color:var(--dim)}
+  .hint{color:var(--dim);font-size:11.5px;line-height:1.9}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}.titlebar .sub{display:none}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">AA</div><h1>AA 账单分摊器</h1><span class="sub">Split Bill</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="wrap"><div class="grid">
+  <div class="card">
+    <h3>参与成员</h3>
+    <div class="row"><input type="text" id="nameInput" placeholder="输入名字后回车或点添加"><button class="primary" id="addMember">添加</button></div>
+    <div class="members" id="members"></div>
+    <div class="hint">至少 2 人。点击成员标签的 × 可移除（关联账单一并删除）。</div>
+  </div>
+  <div class="card">
+    <h3>结算设置</h3>
+    <div class="row"><span>分摊方式</span><select id="mode"><option value="equal">按人头均分</option><option value="weight">按权重分摊</option></select></div>
+    <div id="weightBox" style="display:none">
+      <div class="hint" style="margin:0 0 8px">给每人设置权重（如吃饭多的人设 2）。默认均为 1，等价于均分。</div>
+      <div id="weightList" class="row"></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="demoBtn">载入示例</button><button id="clearAll" class="danger">清空全部</button></div>
+    <div class="hint">金额精确到分（2 位小数）。均分时的分币余数按成员顺序轮流分配，保证总额分毫不差。</div>
+  </div>
+
+  <div class="card full">
+    <h3>账单记录</h3>
+    <div class="row">
+      <input type="text" id="billName" placeholder="消费事项，如 晚餐">
+      <input type="number" id="billAmt" placeholder="金额" min="0" step="0.01" style="width:100px">
+      <select id="billPayer" style="min-width:90px"></select>
+      <button class="primary" id="addBill">添加账单</button>
+    </div>
+    <div class="checks" id="billChecks"></div>
+    <div class="hint" style="margin:6px 0 10px">勾选参与本次消费的成员（默认全选）。付款人不必在参与者中——代付也算。</div>
+    <div class="tablewrap"><table><thead><tr><th>事项</th><th style="width:90px">金额</th><th style="width:100px">付款人</th><th>参与者</th><th style="width:50px"></th></tr></thead><tbody id="billBody"></tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h3>每人净额</h3>
+    <div class="summary" id="summary"></div>
+    <div class="hint" style="margin-top:10px">净额 = 已付 − 应付。正数表示应收回，负数表示需付出。</div>
+  </div>
+  <div class="card">
+    <h3>结算方案 <span class="sp"></span><span class="hint" style="font-weight:400" id="txCount"></span></h3>
+    <div id="transfers"></div>
+    <div class="row" style="margin-top:10px;margin-bottom:0"><button id="copyPlan">复制方案</button><button id="exportCsv">导出 CSV</button></div>
+  </div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const K_DATA='aasplit.data.v1', K_THEME='aasplit.theme.v1';
+const COLORS=['#4c8dff','#57c26b','#ffc861','#f27bb5','#62d0e8','#9b7bff','#ff9f68','#4ec9b0','#d68cff','#a8d275'];
+let members=[],bills=[],mode='equal',weights={};
+function load(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function save(){try{localStorage.setItem(K_DATA,JSON.stringify({members,bills,mode,weights}))}catch(e){}}
+let toastTimer=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),1700)}
+async function copy(text,msg){
+  try{await navigator.clipboard.writeText(text);toast(msg||'已复制')}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg||'已复制')}catch(_){toast('复制失败')}document.body.removeChild(ta)}
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function colorOf(name){const i=members.indexOf(name);return COLORS[(i<0?0:i)%COLORS.length]}
+function fmt(n){return (Math.round(n*100)/100).toFixed(2)}
+/* ============ 核心：分摊与结算 ============ */
+function compute(){
+  const paid={},owed={};
+  members.forEach(m=>{paid[m]=0;owed[m]=0});
+  bills.forEach(b=>{
+    const amt=Math.round(b.amount*100);
+    if(!paid[b.payer]&&b.payer!=='__none__')paid[b.payer]=0;
+    if(b.payer!=='__none__')paid[b.payer]+=amt;
+    const parts=b.parts.filter(p=>members.includes(p));
+    if(!parts.length)return;
+    if(mode==='equal'||!parts.some(p=>weights[p]&&weights[p]>0)){
+      // 均分：余数轮流分配
+      const base=Math.floor(amt/parts.length),rem=amt-base*parts.length;
+      parts.forEach((p,i)=>{owed[p]=(owed[p]||0)+base+(i<rem?1:0)});
+    }else{
+      // 权重：按权重比例分配，余数给权重最大者
+      const w=parts.map(p=>Math.max(0,weights[p]||1));
+      const sum=w.reduce((a,b)=>a+b,0);
+      if(sum<=0){const base=Math.floor(amt/parts.length),rem=amt-base*parts.length;parts.forEach((p,i)=>{owed[p]=(owed[p]||0)+base+(i<rem?1:0)});return}
+      const raw=w.map(x=>amt*x/sum),floors=raw.map(Math.floor);
+      let left=amt-floors.reduce((a,b)=>a+b,0);
+      const order=raw.map((x,i)=>({i,frac:x-floors[i]})).sort((a,b)=>b.frac-a.frac);
+      for(let k=0;k<left;k++)floors[order[k%order.length].i]++;
+      parts.forEach((p,i)=>{owed[p]=(owed[p]||0)+floors[i]});
+    }
+  });
+  const net={};members.forEach(m=>net[m]=(paid[m]-owed[m])/100);
+  return net;
+}
+function settle(net){
+  // 贪心：债权人与债务人配对，每次尽量结清一方，得到最少（或接近最少）转账笔数
+  const creditors=[],debtors=[];
+  members.forEach(m=>{
+    const v=Math.round(net[m]*100);
+    if(v>0)creditors.push({name:m,amt:v});
+    else if(v<0)debtors.push({name:m,amt:-v});
+  });
+  creditors.sort((a,b)=>b.amt-a.amt);debtors.sort((a,b)=>b.amt-a.amt);
+  const out=[];let i=0,j=0;
+  while(i<debtors.length&&j<creditors.length){
+    const d=debtors[i],c=creditors[j];
+    const amt=Math.min(d.amt,c.amt);
+    out.push({from:d.name,to:c.name,amt:amt/100});
+    d.amt-=amt;c.amt-=amt;
+    if(d.amt===0)i++;
+    if(c.amt===0)j++;
+  }
+  return out;
+}
+/* ============ 渲染 ============ */
+function renderMembers(){
+  $('members').innerHTML=members.length?members.map(m=>'<span class="member"><span class="dot" style="background:'+colorOf(m)+'"></span>'+esc(m)+'<span class="x" data-del="'+esc(m)+'">×</span></span>').join(''):'<span class="hint">暂无成员</span>';
+  $('members').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{
+    const name=x.dataset.del;
+    members=members.filter(m=>m!==name);
+    bills.forEach(b=>b.parts=b.parts.filter(p=>p!==name));
+    bills=bills.filter(b=>b.payer!==name||b.payer==='__none__');
+    delete weights[name];
+    save();renderAll();
+  });
+  const opts=members.map(m=>'<option value="'+esc(m)+'">'+esc(m)+'</option>').join('')+'<option value="__none__">（无人代付）</option>';
+  $('billPayer').innerHTML=opts;
+  $('weightList').innerHTML=members.map(m=>'<label>'+esc(m)+' <input type="number" min="0" step="0.5" value="'+(weights[m]||1)+'" data-w="'+esc(m)+'" style="width:64px"></label>').join('');
+  $('weightList').querySelectorAll('[data-w]').forEach(el=>el.oninput=()=>{weights[el.dataset.w]=+el.value||0;save();renderResult()});
+}
+function renderChecks(){
+  $('billChecks').innerHTML=members.map(m=>'<label><input type="checkbox" value="'+esc(m)+'" checked>'+esc(m)+'</label>').join('');
+}
+function renderBills(){
+  $('billBody').innerHTML=bills.length?bills.map((b,i)=>
+    '<tr><td>'+esc(b.name)+'</td><td class="num">¥'+fmt(b.amount)+'</td><td>'+(b.payer==='__none__'?'—':esc(b.payer))+'</td><td class="hint" style="font-size:11px">'+b.parts.map(esc).join('、')+'</td><td><button class="danger" data-delb="'+i+'" style="padding:2px 7px">×</button></td></tr>'
+  ).join(''):'<tr><td colspan="5" style="color:var(--dim)">暂无账单</td></tr>';
+  $('billBody').querySelectorAll('[data-delb]').forEach(x=>x.onclick=()=>{bills.splice(+x.dataset.delb,1);save();renderAll()});
+}
+function renderResult(){
+  const net=compute(),tx=settle(net);
+  $('summary').innerHTML=members.map(m=>{
+    const v=net[m],cls=v>0.004?'pos':v<-0.004?'neg':'zero';
+    const sign=v>0?'+':'';
+    return '<div class="sc"><div class="nm"><span class="dot" style="background:'+colorOf(m)+'"></span>'+esc(m)+'</div><div class="net '+cls+'">'+sign+fmt(v)+'</div><div class="paid">净额 · 元</div></div>';
+  }).join('')||'<span class="hint">请先添加成员</span>';
+  $('transfers').innerHTML=tx.length?tx.map(t=>
+    '<div class="transfer"><span class="from">'+esc(t.from)+'</span><span class="arrow">付给 →</span><span class="to">'+esc(t.to)+'</span><span class="sp"></span><span class="amt">¥'+fmt(t.amt)+'</span></div>'
+  ).join(''):'<div class="hint">'+(members.length<2?'至少需要 2 位成员':'所有人的账已结清，无需转账')+'</div>';
+  $('txCount').textContent=tx.length?(tx.length+' 笔转账'):'';
+  window._tx=tx;window._net=net;
+}
+function renderAll(){renderMembers();renderBills();renderResult()}
+/* ============ 事件 ============ */
+function addMember(){
+  const name=$('nameInput').value.trim();
+  if(!name){toast('请输入名字');return}
+  if(members.includes(name)){toast('名字已存在');return}
+  members.push(name);weights[name]=1;$('nameInput').value='';save();renderChecks();renderAll();
+}
+$('addMember').onclick=addMember;
+$('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')addMember()});
+$('mode').onchange=()=>{mode=$('mode').value;$('weightBox').style.display=mode==='weight'?'':'none';save();renderResult()};
+$('addBill').onclick=()=>{
+  const name=$('billName').value.trim(),amt=parseFloat($('billAmt').value);
+  if(!name){toast('请输入消费事项');return}
+  if(!isFinite(amt)||amt<0){toast('请输入有效金额');return}
+  const parts=[...$('billChecks').querySelectorAll('input:checked')].map(x=>x.value);
+  if(!parts.length){toast('请至少勾选一位参与者');return}
+  bills.push({name,amount:amt,payer:$('billPayer').value,parts});
+  $('billName').value='';$('billAmt').value='';save();renderAll();
+};
+$('demoBtn').onclick=()=>{
+  members=['小张','小李','小王','小赵'];weights={小张:1,小李:1,小王:1,小赵:1};mode='equal';
+  bills=[
+    {name:'晚餐',amount:320,payer:'小张',parts:['小张','小李','小王','小赵']},
+    {name:'打车',amount:60,payer:'小李',parts:['小张','小李','小王']},
+    {name:'电影票',amount:180,payer:'小王',parts:['小张','小李','小王','小赵']},
+    {name:'饮料',amount:45,payer:'小赵',parts:['小张','小李','小王','小赵']}
+  ];
+  $('mode').value='equal';$('weightBox').style.display='none';save();renderChecks();renderAll();
+};
+$('clearAll').onclick=()=>{if(!confirm('确定清空所有成员与账单？'))return;members=[];bills=[];weights={};save();renderChecks();renderAll()};
+$('copyPlan').onclick=()=>{
+  const tx=window._tx||[];
+  if(!tx.length){toast('暂无结算方案');return}
+  const lines=tx.map(t=>t.from+' 付给 '+t.to+'：¥'+fmt(t.amt));
+  const net=window._net||{};
+  const detail=members.map(m=>m+'：净额 '+(net[m]>0?'+':'')+fmt(net[m])).join('\n');
+  copy('【结算方案】\n'+lines.join('\n')+'\n\n【每人净额】\n'+detail,'已复制结算方案');
+};
+$('exportCsv').onclick=()=>{
+  if(!bills.length){toast('暂无账单');return}
+  const rows=[['事项','金额','付款人','参与者'],...bills.map(b=>[b.name,fmt(b.amount),b.payer==='__none__'?'':b.payer,b.parts.join(' ')])];
+  const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='AA账单明细.csv';a.click();URL.revokeObjectURL(url);
+  toast('已导出 CSV');
+};
+$('themeBtn').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;localStorage.setItem(K_THEME,next)};
+/* ============ 初始化 ============ */
+document.documentElement.dataset.theme=localStorage.getItem(K_THEME)||'dark';
+const stored=load(K_DATA,null);
+if(stored){members=stored.members||[];bills=stored.bills||[];mode=stored.mode||'equal';weights=stored.weights||{}}
+$('mode').value=mode;$('weightBox').style.display=mode==='weight'?'':'none';
+renderChecks();renderAll();
+</script>
+</body>
+</html>

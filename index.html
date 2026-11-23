@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>前端工具集 · HTML Tools</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234c8dff'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E2%89%A1%3C/text%3E%3C/svg%3E">
-<meta name="description" content="28 个纯前端单文件 HTML 工具：格式化、编码、正则、文本、数据、设计、运维、时间、学习等，全部在浏览器本地运行。">
+<meta name="description" content="32 个纯前端单文件 HTML 工具：格式化、编码、正则、文本、数据、设计、运维、时间、学习、效率等，全部在浏览器本地运行。">
 <style>
   :root{
     --bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;
@@ -159,7 +159,7 @@
 </div>
 
 <footer>
-  <b>前端工具集</b> · 28 个单文件 HTML 工具<br>
+  <b>前端工具集</b> · 32 个单文件 HTML 工具<br>
   绝大多数工具可离线使用（动态离子选择器需联网获取天气与定位；网络运维工具箱的连通检测按需直连你填写的地址）· 收藏与使用记录仅保存在本机浏览器
 </footer>
 <div class="toast" id="toast"></div>
@@ -173,6 +173,8 @@ const TOOLS = [
   {n:'文件对比',f:'文件对比.html',c:'开发工具',i:'≠',col:'#4c8dff',d:'两份文本的行级 + 词级差异，并排 / 统一 / 内联三种视图，6 种忽略规则，可导出 unified diff',t:['Diff','对比']},
   {n:'编码转换台',f:'编码转换台.html',c:'开发工具',i:'⇄',col:'#4c8dff',d:'Base64 / URL / Hex / \\uXXXX / HTML 实体双向转换，MD5 与 SHA 系列摘要，HMAC 与 JWT 验签，乱码多编码解码',t:['编码','哈希','JWT']},
   {n:'快捷指令速查卡',f:'快捷指令速查卡.html',c:'开发工具',i:'⌨',col:'#4c8dff',d:'16 组 500+ 条快捷键：系统 / IDE / 编辑器 / 浏览器 / 终端，支持搜索、筛选、收藏、自定义与整组操作',t:['快捷键','IDEA','Vim'],new:1},
+  {n:'JSON 树查看器',f:'JSON树查看器.html',c:'开发工具',i:'{}',col:'#4c8dff',d:'JSON 折叠树与类型着色，点击键名复制路径；JSONPath 查询支持点路径 / 索引 / 通配 / 递归下降 / 切片',t:['JSON','JSONPath','树'],new:1},
+  {n:'HTTP 状态码与 MIME 速查',f:'HTTP状态码与MIME速查.html',c:'开发工具',i:'↔',col:'#4c8dff',d:'62 个状态码 + 62 种 MIME + 9 种请求方法 + 23 个常用请求头，分类筛选、搜索与一键复制',t:['HTTP','MIME','状态码'],new:1},
   {n:'文本行处理工坊',f:'文本行处理工坊.html',c:'文本工具',i:'≡',col:'#9b7bff',d:'28 种行操作：去重 / 排序 / 变换 / 过滤 / 分割合并，100 步撤销、实时统计、拖入文件',t:['文本','去重','排序'],new:1},
   {n:'CSV 数据工作台',f:'CSV数据工作台.html',c:'数据工具',i:'▦',col:'#57c26b',d:'RFC4180 解析器（引号内逗号 / 换行），点表头排序、全列筛选、JSON 互转与导出',t:['CSV','数据','JSON'],new:1},
   {n:'网络运维全能工具箱',f:'网络运维全能工具箱.html',c:'运维工具',i:'⌘',col:'#4c8dff',d:'14 模块：IP/CIDR 计算、子网划分、CIDR 聚合、IPv4/IPv6 转换、掩码 / 端口 / MAC 速查、命令生成、60 条运维常用命令、Ping 与接口探测、传输估算、DNS / HTTP / URL 速查',t:['IP','CIDR','运维','命令','Ping'],new:1},
@@ -183,6 +185,8 @@ const TOOLS = [
   {n:'CSS 样式生成器',f:'CSS样式生成器.html',c:'设计辅助',i:'✦',col:'#f27bb5',d:'可视化调线性 / 径向 / 锥形渐变、多层 box-shadow、圆角与边框，实时预览与一键复制 CSS',t:['CSS','渐变','阴影','圆角'],new:1},
   {n:'字体排版预览台',f:'字体排版预览台.html',c:'设计辅助',i:'Aa',col:'#f27bb5',d:'19 种字体 Stack，字号 / 行距 / 字重 / 字间距调节，中英代码三样例，CSS 一键复制',t:['字体','排版','CSS'],new:1},
   {n:'单位换算大全',f:'单位换算大全.html',c:'实用工具',i:'⇄',col:'#ffc861',d:'12 类约 80 种单位：长度 / 面积 / 温度 / 数据 / 进制等，温度线性公式、KiB 双口径与全单位对照表',t:['换算','单位'],new:1},
+  {n:'AA 账单分摊器',f:'AA账单分摊器.html',c:'实用工具',i:'¥',col:'#ffc861',d:'多人消费按人头或权重分摊，自动算每人净额并给出最少笔数转账方案，分币精确不差',t:['AA','分摊','结算'],new:1},
+  {n:'Emoji 与符号速查',f:'Emoji与符号速查.html',c:'实用工具',i:'☺',col:'#ffc861',d:'230 个 Emoji 与符号：9 类（笑脸 / 爱心 / 动物 / 食物 / 数学 / 箭头 / 货币 / 标点），搜索、点击复制、收藏与最近使用',t:['Emoji','符号','复制'],new:1},
 
   // 特效与安全
   {n:'离子选择器',f:'离子选择器.html',c:'特效工作台',i:'✦',col:'#ff7b72',d:'Neon Particle Studio Pro：多风格粒子特效，实时调参、文字 / 图片粒子化、场景导入导出',t:['粒子','特效']},

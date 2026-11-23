@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP 状态码与 MIME 速查 · HTTP Reference</title>
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76;--shadow:0 4px 18px rgba(0,0,0,.22)}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42;--shadow:0 4px 18px rgba(30,40,60,.1)}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:auto;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .mono{font-family:"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  .titlebar{display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  button,input{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  input{cursor:text}button:hover{border-color:var(--accent)}button.primary{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}
+  html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}button.icon{padding:4px 9px;font-size:13px}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px 18px 50px}
+  .tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+  .tabs button{padding:5px 14px}.tabs button.on{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}
+  html[data-theme="light"] .tabs button.on{background:#2f6fd0;color:#fff}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .row input[type=text]{flex:1;min-width:180px}
+  .filters{display:flex;gap:5px;flex-wrap:wrap}
+  .filters button{padding:4px 11px;font-size:11.5px}
+  .filters button.on{border-color:var(--accent);color:var(--accent)}
+  .tablewrap{overflow:auto;max-height:66vh;border:1px solid var(--line);border-radius:7px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:500;font-size:11px;position:sticky;top:0;background:var(--bg2);z-index:1}
+  tr{cursor:pointer}tr:hover td{background:var(--bg3)}
+  .code{font-family:Consolas,monospace;font-weight:600}
+  .c1{color:var(--bool)}.c2{color:var(--ok)}.c3{color:var(--accent)}.c4{color:var(--hit)}.c5{color:var(--err)}
+  .desc{color:var(--dim);font-size:11.5px}
+  .hint{color:var(--dim);font-size:11.5px;margin-top:8px}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
+  mark{background:var(--hit);color:#1b1d21;border-radius:2px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:760px){.titlebar .sub{display:none}th:nth-child(3),td:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">HTTP</div><h1>HTTP 状态码与 MIME 速查</h1><span class="sub">HTTP Reference</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="wrap">
+  <div class="tabs" id="tabs">
+    <button data-t="status" class="on">状态码 Status</button>
+    <button data-t="mime">MIME 类型</button>
+    <button data-t="method">请求方法 Method</button>
+    <button data-t="header">常用请求头 Header</button>
+  </div>
+
+  <div class="card" data-p="status">
+    <div class="row">
+      <input type="text" id="sSearch" placeholder="搜索状态码、名称或描述" style="flex:1">
+      <span class="badge" id="sCount"></span>
+    </div>
+    <div class="filters" id="sFilters" style="margin-bottom:12px"></div>
+    <div class="tablewrap"><table><thead><tr><th style="width:70px">状态码</th><th style="width:190px">名称</th><th>描述与用途</th></tr></thead><tbody id="sBody"></tbody></table></div>
+  </div>
+
+  <div class="card" data-p="mime" style="display:none">
+    <div class="row">
+      <input type="text" id="mSearch" placeholder="搜索 MIME 类型或扩展名，如 json / image/png" style="flex:1">
+      <span class="badge" id="mCount"></span>
+    </div>
+    <div class="filters" id="mFilters" style="margin-bottom:12px"></div>
+    <div class="tablewrap"><table><thead><tr><th style="width:230px">MIME 类型</th><th style="width:220px">扩展名</th><th>说明</th></tr></thead><tbody id="mBody"></tbody></table></div>
+  </div>
+
+  <div class="card" data-p="method" style="display:none">
+    <div class="tablewrap"><table><thead><tr><th style="width:110px">方法</th><th style="width:140px">幂等 / 缓存</th><th>说明</th></tr></thead><tbody id="methodBody"></tbody></table></div>
+    <div class="hint">点击任意行复制方法名。幂等指多次执行同一请求对服务器状态的影响与一次相同。</div>
+  </div>
+
+  <div class="card" data-p="header" style="display:none">
+    <div class="row"><input type="text" id="hSearch" placeholder="搜索请求头" style="flex:1"></div>
+    <div class="tablewrap"><table><thead><tr><th style="width:230px">Header</th><th>说明 / 示例</th></tr></thead><tbody id="hBody"></tbody></table></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const K_THEME='httpref.theme.v1';
+function load(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let toastTimer=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),1600)}
+async function copy(text,msg){
+  try{await navigator.clipboard.writeText(text);toast(msg||'已复制 '+text)}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg||'已复制')}catch(_){toast('复制失败')}document.body.removeChild(ta)}
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function hl(s,q){const t=esc(s);if(!q)return t;const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');return t.replace(re,'<mark>$1</mark>')}
+/* ============ 数据 ============ */
+const STATUS=[
+  [100,'Continue','客户端应继续发送请求的剩余部分'],
+  [101,'Switching Protocols','服务器同意切换协议，如升级到 WebSocket'],
+  [102,'Processing','服务器已收到并正在处理请求，暂无响应'],
+  [103,'Early Hints','返回预加载提示，配合 Link 头提前加载资源'],
+  [200,'OK','请求成功，响应体包含结果'],
+  [201,'Created','资源创建成功，常用于 POST/PUT'],
+  [202,'Accepted','请求已接受但尚未处理完成，异步任务'],
+  [203,'Non-Authoritative Information','返回的是代理修改过的信息'],
+  [204,'No Content','成功但无响应体，常用于 DELETE'],
+  [205,'Reset Content','要求客户端重置表单状态'],
+  [206,'Partial Content','返回部分内容，用于断点续传与分段下载'],
+  [207,'Multi-Status','WebDAV 多资源操作，返回多个状态码'],
+  [208,'Already Reported','WebDAV 已报告过的成员不再重复列出'],
+  [226,'IM Used','服务器已应用增量编码'],
+  [300,'Multiple Choices','有多个可选资源，需客户端选择'],
+  [301,'Moved Permanently','永久重定向，搜索引擎会更新链接'],
+  [302,'Found','临时重定向，浏览器可能把 POST 改为 GET'],
+  [303,'See Other','应改用 GET 访问另一个 URI'],
+  [304,'Not Modified','资源未变更，使用本地缓存，无响应体'],
+  [305,'Use Proxy','必须通过代理访问（已废弃）'],
+  [307,'Temporary Redirect','临时重定向，保留原请求方法'],
+  [308,'Permanent Redirect','永久重定向，保留原请求方法'],
+  [400,'Bad Request','请求语法或参数有误'],
+  [401,'Unauthorized','未认证，需提供身份凭证'],
+  [402,'Payment Required','保留，用于付费场景'],
+  [403,'Forbidden','服务器理解但拒绝执行，权限不足'],
+  [404,'Not Found','资源不存在'],
+  [405,'Method Not Allowed','请求方法不被允许'],
+  [406,'Not Acceptable','无法提供客户端可接受的内容格式'],
+  [407,'Proxy Authentication Required','需通过代理认证'],
+  [408,'Request Timeout','请求超时，客户端未及时发送请求'],
+  [409,'Conflict','请求与当前资源状态冲突，如版本冲突'],
+  [410,'Gone','资源已永久删除'],
+  [411,'Length Required','必须提供 Content-Length'],
+  [412,'Precondition Failed','请求头中的前置条件不满足'],
+  [413,'Payload Too Large','请求体过大'],
+  [414,'URI Too Long','请求 URI 过长'],
+  [415,'Unsupported Media Type','不支持的媒体类型'],
+  [416,'Range Not Satisfiable','请求的范围无法满足'],
+  [417,'Expectation Failed','服务器无法满足 Expect 请求头'],
+  [418,'I am a teapot','彩蛋状态码，源自愚人节玩笑'],
+  [421,'Misdirected Request','请求被发送到无法响应的服务器'],
+  [422,'Unprocessable Entity','语义错误，如表单校验失败'],
+  [423,'Locked','资源被锁定（WebDAV）'],
+  [424,'Failed Dependency','依赖的另一个请求失败'],
+  [425,'Too Early','服务器不愿处理可能重放的请求'],
+  [426,'Upgrade Required','需要升级协议，如 HTTPS'],
+  [428,'Precondition Required','要求提供条件请求头'],
+  [429,'Too Many Requests','请求过多，触发限流'],
+  [431,'Request Header Fields Too Large','请求头过大'],
+  [451,'Unavailable For Legal Reasons','因法律原因不可用'],
+  [500,'Internal Server Error','服务器内部错误，通用兜底'],
+  [501,'Not Implemented','服务器不支持请求的功能'],
+  [502,'Bad Gateway','网关收到上游无效响应'],
+  [503,'Service Unavailable','服务暂时不可用，如过载或维护'],
+  [504,'Gateway Timeout','网关等待上游响应超时'],
+  [505,'HTTP Version Not Supported','不支持的 HTTP 版本'],
+  [506,'Variant Also Negotiates','内容协商循环'],
+  [507,'Insufficient Storage','存储空间不足（WebDAV）'],
+  [508,'Loop Detected','检测到无限循环（WebDAV）'],
+  [510,'Not Extended','需要额外扩展才能完成请求'],
+  [511,'Network Authentication Required','需网络认证，如 captive portal']
+];
+const MIME=[
+  ['text/html','html, htm','HTML 文档'],['text/plain','txt, text','纯文本'],['text/css','css','样式表'],
+  ['text/javascript','js, mjs','JavaScript（现代标准）'],['application/javascript','js','JavaScript（旧写法）'],
+  ['application/json','json','JSON 数据'],['application/ld+json','jsonld','JSON-LD 结构化数据'],
+  ['application/xml','xml','XML 数据'],['text/xml','xml','XML（旧写法）'],['text/csv','csv','逗号分隔值'],
+  ['application/pdf','pdf','PDF 文档'],['application/zip','zip','ZIP 压缩包'],['application/gzip','gz','GZIP 压缩包'],
+  ['application/x-7z-compressed','7z','7-Zip 压缩包'],['application/octet-stream','bin, exe, dll','二进制流，通用兜底'],
+  ['application/wasm','wasm','WebAssembly 模块'],['application/sql','sql','SQL 脚本'],
+  ['application/vnd.api+json','json','JSON API 文档'],['application/graphql','graphql','GraphQL 查询'],
+  ['image/png','png','PNG 图片'],['image/jpeg','jpg, jpeg','JPEG 图片'],['image/gif','gif','GIF 图片'],
+  ['image/webp','webp','WebP 图片'],['image/svg+xml','svg','SVG 矢量图'],['image/bmp','bmp','位图'],
+  ['image/x-icon','ico','图标文件'],['image/tiff','tif, tiff','TIFF 图片'],['image/avif','avif','AVIF 图片'],
+  ['audio/mpeg','mp3','MP3 音频'],['audio/ogg','ogg, oga','OGG 音频'],['audio/wav','wav','WAV 音频'],
+  ['audio/flac','flac','FLAC 无损音频'],['audio/aac','aac','AAC 音频'],['audio/webm','webm','WebM 音频'],
+  ['video/mp4','mp4','MP4 视频'],['video/webm','webm','WebM 视频'],['video/ogg','ogv','OGG 视频'],
+  ['video/x-msvideo','avi','AVI 视频'],['video/quicktime','mov','QuickTime 视频'],['video/mpeg','mpeg, mpg','MPEG 视频'],
+  ['font/woff','woff','WOFF 字体'],['font/woff2','woff2','WOFF2 字体'],['font/ttf','ttf','TrueType 字体'],
+  ['font/otf','otf','OpenType 字体'],['application/vnd.ms-fontobject','eot','EOT 字体（旧 IE）'],
+  ['application/msword','doc','Word 文档（旧）'],['application/vnd.openxmlformats-officedocument.wordprocessingml.document','docx','Word 文档'],
+  ['application/vnd.ms-excel','xls','Excel（旧）'],['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','xlsx','Excel 工作簿'],
+  ['application/vnd.ms-powerpoint','ppt','PowerPoint（旧）'],['application/vnd.openxmlformats-officedocument.presentationml.presentation','pptx','PowerPoint 演示文稿'],
+  ['text/markdown','md, markdown','Markdown 文档'],['text/event-stream','sse','Server-Sent Events 流式响应'],
+  ['application/x-www-form-urlencoded','—','表单默认编码'],['multipart/form-data','—','表单文件上传编码'],
+  ['application/x-httpd-php','php','PHP 脚本'],['text/x-python','py','Python 脚本'],['text/x-sh','sh','Shell 脚本'],
+  ['application/yaml','yaml, yml','YAML 配置'],['application/toml','toml','TOML 配置'],
+  ['model/gltf-binary','glb','GLB 3D 模型'],['model/gltf+json','gltf','glTF 3D 模型']
+];
+const METHODS=[
+  ['GET','幂等 · 可缓存','获取资源，请求参数在 URL 中，不应有副作用'],
+  ['HEAD','幂等 · 可缓存','与 GET 相同但只返回响应头，不返回响应体'],
+  ['POST','非幂等 · 通常不缓存','提交数据、创建资源，请求体在 body 中'],
+  ['PUT','幂等 · 不缓存','整体替换资源，不存在则创建'],
+  ['PATCH','非幂等 · 不缓存','部分更新资源'],
+  ['DELETE','幂等 · 不缓存','删除指定资源'],
+  ['OPTIONS','幂等 · 不缓存','查询服务器支持的方法，用于 CORS 预检'],
+  ['TRACE','幂等 · 不缓存','回显请求，用于调试（通常禁用）'],
+  ['CONNECT','—','建立隧道，常用于 HTTPS 代理']
+];
+const HEADERS=[
+  ['Content-Type','请求 / 响应体的媒体类型，如 application/json; charset=utf-8'],
+  ['Accept','客户端可接受的响应类型，如 application/json'],
+  ['Authorization','身份认证凭证，如 Bearer <token>'],
+  ['User-Agent','客户端标识，含浏览器与操作系统信息'],
+  ['Cookie','携带的 Cookie 键值对'],
+  ['Set-Cookie','服务器下发 Cookie，响应头'],
+  ['Cache-Control','缓存策略，如 no-cache / max-age=3600'],
+  ['ETag','资源版本标识，配合 If-None-Match 做条件请求'],
+  ['If-None-Match','带上 ETag 询问资源是否变更，配合返回 304'],
+  ['Last-Modified','资源最后修改时间，响应头'],
+  ['Origin','请求来源（协议 + 域名 + 端口），CORS 校验用'],
+  ['Referer','请求来源页面完整 URL'],
+  ['Host','目标主机名与端口，HTTP/1.1 必填'],
+  ['Accept-Encoding','可接受的内容编码，如 gzip, br'],
+  ['Content-Encoding','响应体实际编码，如 gzip'],
+  ['Content-Length','请求 / 响应体字节数'],
+  ['Range','请求部分内容，如 bytes=0-1023，配合返回 206'],
+  ['Location','重定向目标 URL，配合 3xx'],
+  ['X-Requested-With','标识 Ajax 请求，如 XMLHttpRequest'],
+  ['X-Forwarded-For','代理链中的客户端 IP'],
+  ['Access-Control-Allow-Origin','CORS 允许的来源，响应头'],
+  ['Strict-Transport-Security','HSTS，强制 HTTPS，响应头'],
+  ['Content-Security-Policy','CSP，限制可加载资源，响应头']
+];
+/* ============ 渲染 ============ */
+function catOf(code){return Math.floor(code/100)}
+function renderStatus(){
+  const q=$('sSearch').value.trim().toLowerCase();
+  const cat=window._sCat||0;
+  const rows=STATUS.filter(r=>(!cat||catOf(r[0])===cat)&&(!q||(r[0]+' '+r[1]+' '+r[2]).toLowerCase().includes(q)));
+  $('sBody').innerHTML=rows.map(r=>{
+    const c='c'+catOf(r[0]);
+    return '<tr data-copy="'+r[0]+'"><td class="code '+c+'">'+hl(String(r[0]),q)+'</td><td class="code">'+hl(r[1],q)+'</td><td class="desc">'+hl(r[2],q)+'</td></tr>';
+  }).join('')||'<tr><td colspan="3" style="color:var(--dim)">无匹配结果</td></tr>';
+  $('sCount').textContent=rows.length+' / '+STATUS.length+' 条';
+  bindCopy('sBody');
+}
+function renderMime(){
+  const q=$('mSearch').value.trim().toLowerCase();
+  const cat=window._mCat||'';
+  const rows=MIME.filter(r=>(!cat||r[0].startsWith(cat))&&(!q||(r[0]+' '+r[1]+' '+r[2]).toLowerCase().includes(q)));
+  $('mBody').innerHTML=rows.map(r=>'<tr data-copy="'+esc(r[0])+'"><td class="code">'+hl(r[0],q)+'</td><td class="mono desc">'+hl(r[1],q)+'</td><td class="desc">'+hl(r[2],q)+'</td></tr>').join('')||'<tr><td colspan="3" style="color:var(--dim)">无匹配结果</td></tr>';
+  $('mCount').textContent=rows.length+' / '+MIME.length+' 条';
+  bindCopy('mBody');
+}
+function renderMethods(){
+  $('methodBody').innerHTML=METHODS.map(r=>'<tr data-copy="'+r[0]+'"><td class="code">'+r[0]+'</td><td class="desc">'+r[1]+'</td><td class="desc">'+r[2]+'</td></tr>').join('');
+  bindCopy('methodBody');
+}
+function renderHeaders(){
+  const q=$('hSearch').value.trim().toLowerCase();
+  const rows=HEADERS.filter(r=>!q||(r[0]+' '+r[1]).toLowerCase().includes(q));
+  $('hBody').innerHTML=rows.map(r=>'<tr data-copy="'+esc(r[0])+'"><td class="code">'+hl(r[0],q)+'</td><td class="desc">'+hl(r[1],q)+'</td></tr>').join('')||'<tr><td colspan="2" style="color:var(--dim)">无匹配结果</td></tr>';
+  bindCopy('hBody');
+}
+function bindCopy(id){$(id).querySelectorAll('[data-copy]').forEach(tr=>tr.onclick=()=>copy(tr.dataset.copy))}
+/* ============ 事件 ============ */
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-t]');if(!b)return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.card[data-p]').forEach(p=>p.style.display=p.dataset.p===b.dataset.t?'':'none');
+});
+const S_CATS=[[0,'全部'],[1,'1xx 信息'],[2,'2xx 成功'],[3,'3xx 重定向'],[4,'4xx 客户端错误'],[5,'5xx 服务端错误']];
+$('sFilters').innerHTML=S_CATS.map(c=>'<button data-c="'+c[0]+'" class="'+(c[0]===0?'on':'')+'">'+c[1]+'</button>').join('');
+$('sFilters').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  window._sCat=+b.dataset.c;
+  $('sFilters').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  renderStatus();
+});
+const M_CATS=[['','全部'],['text/','text'],['application/','application'],['image/','image'],['audio/','audio'],['video/','video'],['font/','font'],['model/','model'],['multipart/','multipart']];
+$('mFilters').innerHTML=M_CATS.map(c=>'<button data-c="'+esc(c[0])+'" class="'+(c[0]===''?'on':'')+'">'+c[1]+'</button>').join('');
+$('mFilters').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  window._mCat=b.dataset.c;
+  $('mFilters').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  renderMime();
+});
+$('sSearch').addEventListener('input',renderStatus);
+$('mSearch').addEventListener('input',renderMime);
+$('hSearch').addEventListener('input',renderHeaders);
+$('themeBtn').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;save(K_THEME,next)};
+document.documentElement.dataset.theme=load(K_THEME,'dark');
+renderStatus();renderMime();renderMethods();renderHeaders();
+</script>
+</body>
+</html>
