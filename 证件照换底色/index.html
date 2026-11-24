@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>证件照换底色 · ID Photo Studio</title>
+<style>
+  :root {
+    --bg:#f4f5f7; --panel:#fff; --line:#e3e6ea; --fg:#242a33; --dim:#6b7280;
+    --accent:#2f6fed; --accent2:#1d4fbf; --ok:#1a9d5a; --warn:#d97a12; --err:#d64545;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
+  .titlebar { display:flex; align-items:center; gap:10px; padding:12px 20px; background:#fff; border-bottom:1px solid var(--line); }
+  .titlebar .logo { width:30px; height:30px; border-radius:8px; background:var(--accent); color:#fff; display:grid; place-items:center; font-weight:600; }
+  .titlebar h1 { font-size:15px; margin:0; font-weight:600; }
+  .titlebar .sub { color:var(--dim); font-size:12px; }
+  .titlebar .sp { flex:1; }
+  .titlebar button { padding:5px 10px; border:1px solid var(--line); background:#fff; border-radius:7px; cursor:pointer; font-size:12px; }
+  .titlebar button:hover { border-color:var(--accent); }
+  .wrap { max-width:1180px; margin:18px auto; padding:0 16px; }
+  .statusbar { display:flex; align-items:center; gap:10px; padding:10px 14px; background:#fff; border:1px solid var(--line); border-radius:10px; margin-bottom:14px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--warn); flex:none; }
+  .dot.ok { background:var(--ok); } .dot.err { background:var(--err); }
+  .statusbar .msg { flex:1; font-size:13px; }
+  .grid { display:grid; grid-template-columns:340px 1fr; gap:14px; align-items:start; }
+  @media(max-width:900px){ .grid{ grid-template-columns:1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .card h2 { font-size:13px; margin:0 0 12px; font-weight:600; color:var(--fg); }
+  .row { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .row label { width:76px; flex:none; color:var(--dim); font-size:12px; }
+  .row .ctl { flex:1; }
+  select, input[type=text], input[type=number] { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; font-size:13px; background:#fff; color:var(--fg); }
+  input[type=number] { width:76px; }
+  .swatches { display:flex; gap:8px; flex-wrap:wrap; }
+  .sw { width:38px; height:38px; border-radius:8px; border:2px solid transparent; cursor:pointer; position:relative; }
+  .sw.on { border-color:var(--accent); box-shadow:0 0 0 2px rgba(47,111,237,.25); }
+  .sw span { position:absolute; bottom:-18px; left:50%; transform:translateX(-50%); font-size:10px; color:var(--dim); white-space:nowrap; }
+  .swatches { margin-bottom:20px; }
+  .btn { padding:9px 14px; border:0; border-radius:8px; cursor:pointer; font-size:13px; font-weight:500; }
+  .btn.primary { background:var(--accent); color:#fff; width:100%; }
+  .btn.primary:hover { background:var(--accent2); }
+  .btn.primary:disabled { background:#b9c6db; cursor:not-allowed; }
+  .btn.ghost { background:#eef2fb; color:var(--accent2); }
+  .btn-row { display:flex; gap:8px; }
+  .upload { border:2px dashed var(--line); border-radius:10px; padding:22px 12px; text-align:center; cursor:pointer; color:var(--dim); transition:.15s; }
+  .upload:hover, .upload.drag { border-color:var(--accent); background:#f7faff; color:var(--accent2); }
+  .upload b { color:var(--accent2); }
+  .preview { display:flex; gap:12px; flex-wrap:wrap; }
+  .pbox { flex:1; min-width:240px; }
+  .pbox .lbl { font-size:12px; color:var(--dim); margin-bottom:6px; }
+  .canvas-wrap { position:relative; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:
+    linear-gradient(45deg,#e8eaed 25%,transparent 25%),linear-gradient(-45deg,#e8eaed 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#e8eaed 75%),linear-gradient(-45deg,transparent 75%,#e8eaed 75%);
+    background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; min-height:300px; display:grid; place-items:center; }
+  .canvas-wrap canvas, .canvas-wrap img { max-width:100%; max-height:440px; display:block; }
+  .placeholder { color:#9aa1ac; font-size:13px; padding:40px 10px; text-align:center; }
+  .hint { font-size:12px; color:var(--dim); line-height:1.7; }
+  .hint code { background:#f0f2f5; padding:1px 5px; border-radius:4px; font-size:11px; }
+  .note { background:#fff8ec; border:1px solid #f5dfb8; color:#8a6216; border-radius:8px; padding:10px 12px; font-size:12px; }
+  .progress { height:5px; background:#eef0f3; border-radius:3px; overflow:hidden; margin-top:8px; display:none; }
+  .progress i { display:block; height:100%; width:0; background:var(--accent); transition:width .2s; }
+</style>
+</head>
+<body>
+<div class="titlebar">
+  <div class="logo">证</div>
+  <h1>证件照换底色</h1>
+  <span class="sub">ID Photo Studio · 本地 AI 抠图</span>
+  <span class="sp"></span>
+  <button onclick="location.href='../index.html'" title="返回工具首页">⌂ 返回首页</button>
+</div>
+
+<div class="wrap">
+  <div class="statusbar">
+    <span class="dot" id="statusDot"></span>
+    <span class="msg" id="statusMsg">正在初始化 AI 模型（首次加载约 42MB，请稍候）…</span>
+    <button class="btn ghost" id="reloadBtn" style="display:none" onclick="location.reload()">重试</button>
+  </div>
+
+  <div class="grid">
+    <!-- 左侧：控制区 -->
+    <div>
+      <div class="card">
+        <h2>1 · 上传照片</h2>
+        <div class="upload" id="drop">
+          <div>拖拽图片到这里，或 <b>点击选择</b></div>
+          <div style="font-size:11px;margin-top:4px">支持 JPG / PNG / WebP，任意背景</div>
+        </div>
+        <input type="file" id="file" accept="image/*" style="display:none">
+      </div>
+
+      <div class="card">
+        <h2>2 · 选择底色</h2>
+        <div class="swatches" id="swatches"></div>
+        <div class="row">
+          <label>自定义</label>
+          <div class="ctl"><input type="text" id="customColor" value="#4389d8" placeholder="#RRGGBB"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3 · 尺寸规格</h2>
+        <div class="row">
+          <label>规格</label>
+          <div class="ctl">
+            <select id="spec">
+              <option value="keep">保持原尺寸</option>
+              <option value="custom">自定义尺寸</option>
+              <option value="one">一寸 295×413</option>
+              <option value="two">二寸 413×579</option>
+              <option value="small1">小一寸 260×378</option>
+              <option value="passport">护照 354×472</option>
+              <option value="visa">签证 354×472</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <label>自定义宽</label>
+          <div class="ctl"><input type="number" id="custW" value="295" min="1" max="3000"></div>
+          <label style="width:auto">高</label>
+          <input type="number" id="custH" value="413" min="1" max="3000">
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4 · 边缘优化</h2>
+        <div class="row">
+          <label>羽化半径</label>
+          <div class="ctl"><input type="number" id="feather" value="1.2" min="0" max="6" step="0.2"></div>
+        </div>
+        <div class="row">
+          <label>去色溢染</label>
+          <div class="ctl"><input type="checkbox" id="decontam" checked></div>
+        </div>
+        <div class="hint">羽化让发丝边缘更柔和；去色溢染可消除原底色反射到头发/皮肤上的残留色边。</div>
+      </div>
+
+      <div class="card">
+        <button class="btn primary" id="processBtn" disabled>开始换底色</button>
+        <div class="progress" id="progress"><i id="progressBar"></i></div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn ghost" id="downloadBtn" style="flex:1" disabled>下载 PNG</button>
+        </div>
+      </div>
+
+      <div class="card note">
+        本工具在浏览器本地运行 AI 模型，照片不会上传到任何服务器。首次加载模型约 42MB，之后浏览器会缓存。请通过本地 HTTP 服务或线上地址访问（不能直接双击 file:// 打开）。
+      </div>
+    </div>
+
+    <!-- 右侧：预览 -->
+    <div>
+      <div class="card">
+        <h2>效果预览</h2>
+        <div class="preview">
+          <div class="pbox">
+            <div class="lbl">原图</div>
+            <div class="canvas-wrap"><div class="placeholder" id="phBefore">尚未上传照片</div><img id="imgBefore" style="display:none"></div>
+          </div>
+          <div class="pbox">
+            <div class="lbl">换底后</div>
+            <div class="canvas-wrap"><div class="placeholder" id="phAfter">等待处理</div><canvas id="canvasAfter" style="display:none"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* ============ 状态 ============ */
+let model = null, processor = null, RawImage = null;
+let srcCanvas = null, resultCanvas = null;
+const $ = id => document.getElementById(id);
+
+// file:// 下 ESM 与模型 fetch 会被浏览器同源策略拦截，直接给出明确提示
+if (location.protocol === 'file:') {
+  setStatusFileProtocol();
+  function setStatusFileProtocol(){
+    $('statusMsg').innerHTML = '检测到 <b>file://</b> 协议：本工具需通过本地 HTTP 服务访问。请在本目录运行 <code>python -m http.server 8000</code>，然后打开 <code>http://localhost:8000</code>。';
+    $('statusDot').className = 'dot err';
+  }
+}
+
+const COLORS = [
+  { n:'白', v:'#ffffff' }, { n:'蓝', v:'#4389d8' }, { n:'红', v:'#c1272d' },
+  { n:'深蓝', v:'#1b3a6b' }, { n:'浅蓝', v:'#9ec5e8' }, { n:'灰', v:'#d0d3d6' }
+];
+let selectedColor = COLORS[1].v;
+
+function setStatus(msg, state) {
+  $('statusMsg').textContent = msg;
+  $('statusDot').className = 'dot' + (state ? ' ' + state : '');
+  if (state === 'err') $('reloadBtn').style.display = '';
+}
+
+/* ============ 渲染色板 ============ */
+(function initSwatches(){
+  const box = $('swatches');
+  COLORS.forEach((c, i) => {
+    const el = document.createElement('div');
+    el.className = 'sw' + (i === 1 ? ' on' : '');
+    el.style.background = c.v;
+    el.title = c.n;
+    el.innerHTML = '<span>' + c.n + '</span>';
+    el.onclick = () => {
+      document.querySelectorAll('.sw').forEach(x => x.classList.remove('on'));
+      el.classList.add('on');
+      selectedColor = c.v;
+      $('customColor').value = c.v;
+    };
+    box.appendChild(el);
+  });
+})();
+$('customColor').addEventListener('input', e => {
+  const v = e.target.value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+    selectedColor = v;
+    document.querySelectorAll('.sw').forEach(x => x.classList.remove('on'));
+  }
+});
+
+/* ============ 加载模型 ============ */
+async function loadModel() {
+  if (location.protocol === 'file:') return; // file:// 提示已给出，不再尝试加载
+  try {
+    setStatus('正在加载 AI 推理库…');
+    const tf = await import('./vendor/transformers.min.js');
+    const { env, AutoModel, AutoProcessor, RawImage: RI } = tf;
+    RawImage = RI;
+
+    // 本地模型配置：禁用远程，全部走本地目录
+    env.allowLocalModels = true;
+    env.allowRemoteModels = false;
+    env.localModelPath = './models/';
+    // 用对象形式显式指定 WASM 文件路径，避免相对路径解析歧义
+    env.backends.onnx.wasm.wasmPaths = {
+      wasm: new URL('./vendor/ort-wasm-simd-threaded.jsep.wasm', import.meta.url).href,
+      mjs: new URL('./vendor/ort-wasm-simd-threaded.jsep.mjs', import.meta.url).href
+    };
+    env.backends.onnx.wasm.proxy = false;
+
+    setStatus('正在加载抠图模型（约 42MB）…');
+    model = await AutoModel.from_pretrained('briaai/RMBG-1.4', {
+      config: { model_type: 'custom' },
+      dtype: 'q8'
+    });
+
+    setStatus('正在加载图像预处理器…');
+    processor = await AutoProcessor.from_pretrained('briaai/RMBG-1.4', {
+      config: {
+        do_normalize: true, do_pad: false, do_rescale: true, do_resize: true,
+        image_mean: [0.5, 0.5, 0.5], image_std: [1, 1, 1], resample: 2,
+        rescale_factor: 0.00392156862745098,
+        feature_extractor_type: 'ImageFeatureExtractor',
+        size: { width: 1024, height: 1024 }
+      }
+    });
+
+    setStatus('模型就绪，可以开始换底色了', 'ok');
+    $('processBtn').disabled = false;
+  } catch (e) {
+    console.error(e);
+    setStatus('模型加载失败：' + (e && e.message ? e.message : e), 'err');
+  }
+}
+loadModel();
+
+/* ============ 上传 ============ */
+function handleFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const ctx = c.getContext('2d', { willReadFrequently:true });
+    ctx.drawImage(img, 0, 0);
+    srcCanvas = c;
+    $('imgBefore').src = c.toDataURL();
+    $('imgBefore').style.display = '';
+    $('phBefore').style.display = 'none';
+    $('processBtn').disabled = !model;
+    setStatus(model ? '照片已就绪，点击「开始换底色」' : '模型仍在加载中…', model ? 'ok' : '');
+  };
+  img.src = URL.createObjectURL(file);
+}
+$('file').addEventListener('change', e => handleFile(e.target.files[0]));
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+
+/* ============ 推理 + 合成 ============ */
+function hexToRgb(hex) {
+  const m = /^#([0-9a-fA-F]{6})$/.exec(hex);
+  if (!m) return [255,255,255];
+  const n = parseInt(m[1],16);
+  return [(n>>16)&255,(n>>8)&255,n&255];
+}
+
+async function process() {
+  if (!srcCanvas || !model) return;
+  $('processBtn').disabled = true;
+  $('downloadBtn').disabled = true;
+  setStatus('AI 正在抠图（首次推理较慢）…');
+  $('progress').style.display = 'block';
+  $('progressBar').style.width = '15%';
+  try {
+    const img = new Image(); img.src = srcCanvas.toDataURL();
+    await img.decode();
+    const raw = await RawImage.fromURL(img.src);
+    const { pixel_values } = await processor(raw);
+    $('progressBar').style.width = '45%';
+    const { output } = await model({ input: pixel_values });
+    $('progressBar').style.width = '75%';
+
+    // mask：模型输出单通道前景概率，缩放到原图尺寸
+    const maskRaw = await RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(srcCanvas.width, srcCanvas.height);
+    const mask = maskRaw.data; // 单通道：每像素 1 个值
+
+    // 取原图像素
+    const sctx = srcCanvas.getContext('2d', { willReadFrequently:true });
+    const srcData = sctx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+    const W = srcCanvas.width, H = srcCanvas.height;
+
+    // mask 通道自适应：若 fromTensor 保留了多通道，则按通道步长取值
+    const maskStride = mask.length >= W*H*3 ? 3 : (mask.length >= W*H*2 ? 2 : 1);
+    function maskAt(i){ return mask[i*maskStride]; }
+
+    const [br,bg,bb] = hexToRgb(selectedColor);
+    const feather = Math.max(0, parseFloat($('feather').value) || 0);
+    const decontam = $('decontam').checked;
+
+    // 生成带新底色的图像数据
+    const out = new ImageData(W, H);
+    for (let i = 0; i < W*H; i++) {
+      let a = maskAt(i) / 255; // 0=背景 1=前景
+      // 羽化：把 alpha 向两端对比度提升，边缘更干净
+      if (feather > 0) {
+        a = Math.min(1, Math.max(0, (a - 0.5) * (1 + feather) + 0.5));
+      }
+      const p = i*4;
+      let r = srcData.data[p], g = srcData.data[p+1], b = srcData.data[p+2];
+      // 去色溢染：边缘像素（半透明）中混入的背景色分量按比例削弱
+      if (decontam && a > 0 && a < 1) {
+        const edge = 1 - Math.abs(a - 0.5) * 2; // 边缘处=1，中心=0
+        // 简单色溢染抑制：向中性色方向轻微拉回
+        const lum = r*0.299 + g*0.587 + b*0.114;
+        const k = edge * 0.35;
+        r = r*(1-k) + lum*k; g = g*(1-k) + lum*k; b = b*(1-k) + lum*k;
+      }
+      // 前景与新底色加权融合
+      out.data[p]   = Math.round(r*a + br*(1-a));
+      out.data[p+1] = Math.round(g*a + bg*(1-a));
+      out.data[p+2] = Math.round(b*a + bb*(1-a));
+      out.data[p+3] = 255;
+    }
+
+    // 尺寸规格
+    const spec = $('spec').value;
+    let outW = W, outH = H;
+    const SPECS = { one:[295,413], two:[413,579], small1:[260,378], passport:[354,472], visa:[354,472] };
+    if (spec === 'keep') { outW = W; outH = H; }
+    else if (spec === 'custom') { outW = parseInt($('custW').value)||W; outH = parseInt($('custH').value)||H; }
+    else { [outW,outH] = SPECS[spec]; }
+
+    // 绘制到结果 canvas（规格变化时等比居中留白）
+    const rc = document.createElement('canvas');
+    rc.width = outW; rc.height = outH;
+    const rctx = rc.getContext('2d');
+    rctx.fillStyle = selectedColor;
+    rctx.fillRect(0,0,outW,outH);
+    const tmp = document.createElement('canvas');
+    tmp.width = W; tmp.height = H;
+    tmp.getContext('2d').putImageData(out, 0, 0);
+    const scale = Math.min(outW/W, outH/H);
+    const dw = Math.round(W*scale), dh = Math.round(H*scale);
+    rctx.drawImage(tmp, (outW-dw)/2, (outH-dh)/2, dw, dh);
+    resultCanvas = rc;
+
+    $('canvasAfter').width = outW; $('canvasAfter').height = outH;
+    $('canvasAfter').getContext('2d').drawImage(rc, 0, 0);
+    $('canvasAfter').style.display = '';
+    $('phAfter').style.display = 'none';
+    $('downloadBtn').disabled = false;
+    $('progressBar').style.width = '100%';
+    setStatus('处理完成 · ' + outW + '×' + outH, 'ok');
+  } catch (e) {
+    console.error(e);
+    setStatus('处理失败：' + (e && e.message ? e.message : e), 'err');
+  } finally {
+    $('processBtn').disabled = false;
+    setTimeout(() => { $('progress').style.display = 'none'; }, 600);
+  }
+}
+$('processBtn').onclick = process;
+
+$('downloadBtn').onclick = () => {
+  if (!resultCanvas) return;
+  const a = document.createElement('a');
+  a.download = '证件照_' + Date.now() + '.png';
+  a.href = resultCanvas.toDataURL('image/png');
+  a.click();
+};
+</script>
+</body>
+</html>

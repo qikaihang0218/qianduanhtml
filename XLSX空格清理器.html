@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XLSX 空格清理器 · XLSX Space Cleaner</title>
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76;--shadow:0 4px 18px rgba(0,0,0,.22)}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42;--shadow:0 4px 18px rgba(30,40,60,.1)}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:auto;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .titlebar{display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  button,input,select{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:6px 11px;font-size:12px;cursor:pointer;font-family:inherit}
+  select{cursor:pointer}input[type=text]{cursor:text}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}
+  button.ok{background:#244c34;border-color:#357a4d;color:#cdefd6}html[data-theme="light"] button.ok{background:#2e9b48;color:#fff}
+  button.icon{padding:4px 9px;font-size:13px}
+  .wrap{max-width:1240px;margin:0 auto;padding:16px 18px 50px}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:12px;align-items:start}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--accent)}
+  .drop{border:1.5px dashed var(--line);border-radius:9px;padding:26px 14px;text-align:center;color:var(--dim);cursor:pointer;transition:.15s;background:var(--bg)}
+  .drop:hover,.drop.over{border-color:var(--accent);color:var(--fg);background:rgba(76,141,255,.07)}
+  .drop .ico{font-size:30px;display:block;margin-bottom:6px;opacity:.75}
+  .drop b{color:var(--fg)}
+  .filebar{display:none;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;background:var(--bg3);border-radius:6px;font-size:12px}
+  .filebar.on{display:flex}.filebar .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .filebar .meta{color:var(--dim);font-size:11px}
+  .field{margin-bottom:13px}.field>label{display:block;color:var(--dim);font-size:11.5px;margin-bottom:5px}
+  .field select{width:100%}
+  .radio,.check{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;cursor:pointer;font-size:12px;background:var(--bg)}
+  .radio:hover,.check:hover{border-color:var(--accent)}
+  .radio.on{border-color:var(--accent);background:rgba(76,141,255,.09)}
+  .radio input,.check input{margin:2px 0 0;accent-color:var(--accent);cursor:pointer;flex:none}
+  .radio .t,.check .t{font-weight:600}.radio .d,.check .d{display:block;color:var(--dim);font-size:11px;font-weight:400;margin-top:1px}
+  .btnrow{display:flex;gap:7px;flex-wrap:wrap}.btnrow button{flex:1;min-width:100px}
+  .stat{display:flex;gap:7px;flex-wrap:wrap}
+  .stat .s{flex:1;min-width:72px;background:var(--bg3);border-radius:6px;padding:7px 9px;text-align:center}
+  .stat .s b{display:block;font-family:Consolas,monospace;font-size:16px;color:var(--accent)}
+  .stat .s.chg b{color:var(--hit)}
+  .hint{color:var(--dim);font-size:11.5px;line-height:1.85}
+  .hint code{background:var(--bg3);padding:1px 5px;border-radius:3px;font-family:Consolas,monospace;color:var(--fg)}
+  .err{color:var(--err);font-size:12px;margin-top:8px}
+  .okmsg{color:var(--ok);font-size:12px;margin-top:8px}
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:0}
+  .tabs button{border:0;border-radius:0;background:transparent;color:var(--dim);padding:7px 14px;border-bottom:2px solid transparent}
+  .tabs button.on{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+  .tabpane{display:none;padding-top:12px}.tabpane.on{display:block}
+  .tablewrap{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:7px}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:6px 9px;text-align:left;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+  th{background:var(--bg3);color:var(--dim);font-weight:500;position:sticky;top:0;z-index:2}
+  td:first-child,th:first-child{color:var(--dim);font-size:11px;text-align:center;width:42px}
+  .old{color:var(--err)}.new{color:var(--ok)}
+  .spc{color:var(--hit);font-family:Consolas,monospace}
+  .empty{padding:44px;text-align:center;color:var(--dim)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}.titlebar .sub{display:none}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">▦</div><h1>XLSX 空格清理器</h1><span class="sub">XLSX Space Cleaner</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="wrap"><div class="grid">
+
+  <div>
+    <div class="card">
+      <h3>选择文件</h3>
+      <div class="drop" id="drop"><span class="ico">⇪</span><b>拖入 .xlsx / .xls</b><br>或点击选择文件 · 全程本地处理，不上传</div>
+      <input type="file" id="fileIn" accept=".xlsx,.xls" style="display:none">
+      <div class="filebar" id="filebar"><span class="nm" id="fname"></span><span class="meta" id="fmeta"></span><button class="icon" id="removeBtn" title="移除文件">×</button></div>
+      <div class="err" id="errBox"></div>
+    </div>
+
+    <div class="card">
+      <h3>清理规则</h3>
+      <div class="field">
+        <label>处理工作表</label>
+        <select id="sheetSel"><option value="*">全部工作表</option></select>
+      </div>
+      <label class="radio on" data-mode="trim"><input type="radio" name="mode" value="trim" checked><span><span class="t">仅去除首尾空格</span><span class="d">trim 单元格文本两端，最常用、最安全</span></span></label>
+      <label class="radio" data-mode="all"><input type="radio" name="mode" value="all"><span><span class="t">去除所有空格</span><span class="d">连字符之间的空格也一并删除</span></span></label>
+      <label class="radio" data-mode="merge"><input type="radio" name="mode" value="merge"><span><span class="t">连续空格合并为一个</span><span class="d">同时清理首尾空格</span></span></label>
+      <label class="check"><input type="checkbox" id="invisible" checked><span><span class="t">清理不可见字符</span><span class="d">NBSP / 零宽空格 / 全角空格 / BOM 等</span></span></label>
+      <label class="check"><input type="checkbox" id="textOnly" checked><span><span class="t">仅处理文本单元格</span><span class="d">不改动数字、日期与公式</span></span></label>
+    </div>
+
+    <div class="card">
+      <h3>执行</h3>
+      <div class="btnrow">
+        <button class="primary" id="runBtn" disabled>预览清理</button>
+        <button class="ok" id="dlBtn" disabled>下载结果</button>
+      </div>
+      <div class="stat" style="margin-top:12px">
+        <div class="s"><b id="sCells">0</b>单元格</div>
+        <div class="s"><b id="sText">0</b>文本</div>
+        <div class="s chg"><b id="sChanged">0</b>已改动</div>
+      </div>
+      <div class="okmsg" id="okBox"></div>
+    </div>
+
+    <div class="card">
+      <h3>说明</h3>
+      <div class="hint">
+        · <code>首尾</code>模式只动文本两端；<code>全部</code>模式会删除字符间空格，中文名/地址中间空格会被去掉。<br>
+        · 不可见字符先统一成普通空格再按上表规则处理。<br>
+        · 勾选「仅处理文本单元格」时，数字、日期、布尔与公式保持原样；富文本单元格会逐段清理。<br>
+        · 原文件的样式、列宽、合并单元格与公式都会保留，仅改写文本内容。
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:0;padding-top:0">
+    <div class="tabs">
+      <button class="on" data-tab="change">改动预览</button>
+      <button data-tab="data">数据预览</button>
+    </div>
+    <div class="tabpane on" id="pane-change"><div class="tablewrap" id="chgWrap"><div class="empty">载入文件并点击「预览清理」后显示改动</div></div></div>
+    <div class="tabpane" id="pane-data"><div class="tablewrap" id="dataWrap"><div class="empty">暂无数据</div></div></div>
+  </div>
+
+</div></div>
+<div class="toast" id="toast"></div>
+<script src="vendor/xlsx.full.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const K_THEME='xlsxtrim.theme.v1';
+function load(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let toastTimer=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),1800)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtSize(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB'}
+// 把空白字符显示为可见记号，便于核对
+function vis(s){return esc(s).replace(/\u00A0/g,'␣').replace(/\u3000/g,'◻').replace(/\u200B|\u200C|\u200D|\uFEFF/g,'⟦空⟧').replace(/\t/g,'⇥').replace(/\n/g,'↵').replace(/ /g,'·')}
+
+let workbook=null, rawBytes=null, fileName='', fileBytes=0, changes=[], changedCount=0, resultWb=null;
+
+/* ============ 文件读取 ============ */
+function pickFile(f){
+  if(!f)return;
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(ext!=='xlsx'&&ext!=='xls'){$('errBox').textContent='仅支持 .xlsx 或 .xls 文件';return}
+  $('errBox').textContent='';$('okBox').textContent='';
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      rawBytes=new Uint8Array(e.target.result);
+      workbook=XLSX.read(rawBytes,{type:'array',cellFormula:true,cellStyles:true});
+      fileName=f.name;fileBytes=f.size;
+      $('fname').textContent=f.name;
+      $('fmeta').textContent=fmtSize(f.size)+' · '+workbook.SheetNames.length+' 表';
+      $('filebar').classList.add('on');
+      const sel=$('sheetSel');sel.innerHTML='<option value="*">全部工作表</option>'+workbook.SheetNames.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+      resultWb=null;changes=[];changedCount=0;
+      $('runBtn').disabled=false;$('dlBtn').disabled=true;
+      renderStats();renderChange();renderData();
+      toast('已读取 '+workbook.SheetNames.length+' 个工作表');
+    }catch(err){$('errBox').textContent='读取失败：'+err.message;reset()}
+  };
+  reader.onerror=()=>{$('errBox').textContent='文件读取失败';reset()};
+  reader.readAsArrayBuffer(f);
+}
+function reset(){
+  workbook=null;rawBytes=null;resultWb=null;changes=[];changedCount=0;
+  $('filebar').classList.remove('on');$('runBtn').disabled=true;$('dlBtn').disabled=true;
+  renderStats();renderChange();renderData();
+}
+
+/* ============ 清理核心 ============ */
+const ZERO=/[\u200B\u200C\u200D\uFEFF]/g;      // 零宽字符：无宽度，直接删除
+const SPACEI=/[\u00A0\u3000\u202F\u205F]/g;    // 不可见空格：转成普通空格
+const EDGE=/^\s+|\s+$/g;
+function cleanText(s,mode,invisible){
+  let out=s;
+  if(invisible){out=out.replace(ZERO,'');out=out.replace(SPACEI,' ')}
+  if(mode==='all')out=out.replace(/\s/g,'');
+  else{
+    out=out.replace(EDGE,'');
+    if(mode==='merge')out=out.replace(/ {2,}/g,' ');
+  }
+  return out;
+}
+// 统一处理单个单元格，返回 {changed, before, after}
+function cleanCellValue(c,mode,invisible){
+  if(!c||c.v==null)return {changed:false};
+  const before=String(c.v);
+  // 富文本：逐段清理后重算拼接值
+  if(c.t==='s'&&Array.isArray(c.r)){
+    let segChanged=false;
+    c.r.forEach(seg=>{
+      if(typeof seg.t!=='string')return;
+      const out=cleanText(seg.t,mode,invisible);
+      if(out!==seg.t){seg.t=out;segChanged=true}
+    });
+    if(!segChanged)return {changed:false};
+    const after=c.r.map(s=>s.t==null?'':s.t).join('');
+    c.v=after;
+    return {changed:true,before,after};
+  }
+  const after=cleanText(before,mode,invisible);
+  if(after===before)return {changed:false};
+  c.v=after;delete c.w;  // 清除显示缓存，避免导出沿用旧值
+  return {changed:true,before,after};
+}
+function run(){
+  if(!workbook)return;
+  const mode=document.querySelector('input[name=mode]:checked').value;
+  const invisible=$('invisible').checked, textOnly=$('textOnly').checked;
+  const pick=$('sheetSel').value;
+  const names=pick==='*'?workbook.SheetNames:[pick];
+  // 从原始字节重新解析，保留富文本 / 公式 / 样式，且每次预览从干净状态开始
+  resultWb=XLSX.read(rawBytes,{type:'array',cellFormula:true,cellStyles:true});
+  changes=[];changedCount=0;
+  let totalCell=0,totalText=0;
+  names.forEach(name=>{
+    const ws=resultWb.Sheets[name];if(!ws)return;
+    Object.keys(ws).forEach(addr=>{
+      if(addr[0]==='!')return;  // 跳过 !ref / !cols 等元数据
+      const c=ws[addr];
+      totalCell++;
+      if(c.t==='s')totalText++;
+      const eligible=!textOnly||c.t==='s';
+      if(!eligible)return;
+      const r=cleanCellValue(c,mode,invisible);
+      if(!r.changed)return;
+      changedCount++;
+      if(changes.length<300)changes.push({sheet:name,addr:addr,old:r.before,neu:r.after});
+    });
+  });
+  $('sCells').textContent=totalCell;$('sText').textContent=totalText;$('sChanged').textContent=changedCount;
+  $('okBox').textContent=changedCount?('完成：'+changedCount+' 个单元格将被清理'):'没有发现需要清理的单元格';
+  $('dlBtn').disabled=changedCount===0;
+  renderChange();
+  switchTab('change');
+  toast(changedCount?'发现 '+changedCount+' 处改动':'没有需要清理的内容');
+  // 存一份统计供数据预览使用
+  window._sheetStats={cell:totalCell,text:totalText};
+}
+function renderStats(){$('sCells').textContent='0';$('sText').textContent='0';$('sChanged').textContent='0'}
+function renderChange(){
+  if(!changes.length){$('chgWrap').innerHTML='<div class="empty">'+(workbook?'没有发现需要清理的单元格':'载入文件并点击「预览清理」后显示改动')+'</div>';return}
+  const head='<thead><tr><th>#</th><th>工作表</th><th>单元格</th><th>原值</th><th>清理后</th></tr></thead>';
+  const body=changes.map((c,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(c.sheet)+'</td><td>'+esc(c.addr)+'</td><td class="old">'+vis(c.old)+'</td><td class="new">'+vis(c.neu)+'</td></tr>').join('');
+  const more=changedCount>changes.length?'<div class="hint" style="padding:8px">仅显示前 '+changes.length+' 条，共 '+changedCount+' 处改动</div>':'';
+  $('chgWrap').innerHTML='<table>'+head+'<tbody>'+body+'</tbody></table>'+more;
+}
+function renderData(){
+  if(!workbook||!workbook.SheetNames.length){$('dataWrap').innerHTML='<div class="empty">暂无数据</div>';return}
+  const name=$('sheetSel').value==='*'?workbook.SheetNames[0]:$('sheetSel').value;
+  const ws=workbook.Sheets[name];if(!ws){$('dataWrap').innerHTML='<div class="empty">暂无数据</div>';return}
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,blankrows:false}).slice(0,60);
+  if(!rows.length){$('dataWrap').innerHTML='<div class="empty">工作表为空</div>';return}
+  const cols=Math.max.apply(null,rows.map(r=>r.length));
+  const head='<thead><tr>'+Array.from({length:cols},(_,i)=>'<th>'+String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26):'')+'</th>').join('')+'</tr></thead>';
+  const body=rows.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+Array.from({length:cols},(_,j)=>'<td>'+vis(String(r[j]==null?'':r[j]))+'</td>').join('')+'</tr>').join('');
+  $('dataWrap').innerHTML='<table>'+head+'<tbody>'+body+'</tbody></table>';
+}
+function download(){
+  if(!resultWb||!changedCount)return;
+  const ext=(fileName.split('.').pop()||'xlsx').toLowerCase();
+  const out=fileName.replace(new RegExp('\\.'+ext+'$'),'')+'_已清理.'+ext;
+  try{XLSX.writeFile(resultWb,out,{bookType:ext==='xls'?'biff8':'xlsx',compression:true});toast('已下载 '+out)}
+  catch(e){$('errBox').textContent='导出失败：'+e.message}
+}
+
+/* ============ 事件 ============ */
+$('drop').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=e=>{pickFile(e.target.files[0]);e.target.value=''};
+['dragenter','dragover'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+$('drop').addEventListener('drop',e=>{if(e.dataTransfer.files.length)pickFile(e.dataTransfer.files[0])});
+$('removeBtn').onclick=reset;
+document.querySelectorAll('.radio').forEach(el=>el.onclick=()=>{
+  document.querySelectorAll('.radio').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on');el.querySelector('input').checked=true;
+});
+$('sheetSel').onchange=renderData;
+$('runBtn').onclick=run;
+$('dlBtn').onclick=download;
+function switchTab(t){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  $('pane-change').classList.toggle('on',t==='change');
+  $('pane-data').classList.toggle('on',t==='data');
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+$('themeBtn').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;save(K_THEME,next)};
+document.documentElement.dataset.theme=load(K_THEME,'dark');
+</script>
+</body>
+</html>

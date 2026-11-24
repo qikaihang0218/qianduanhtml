@@ -162,11 +162,11 @@ function tokenize(path){
   while(i<s.length){
     if(s[i]==='.'){
       if(s[i+1]==='.'){
-        toks.push({t:'recursive'});i+=2;
+        i+=2;
         let rname='';
         while(i<s.length&&!/[.[\]]/.test(s[i]))rname+=s[i++];
         if(!rname)throw Error('递归 descent 后缺少属性名');
-        toks.push({t:'key',v:rname});continue;
+        toks.push({t:'recursive',v:rname});continue;
       }
       i++;let name='';
       while(i<s.length&&!/[.[\]]/.test(s[i]))name+=s[i++];
@@ -230,10 +230,9 @@ function query(){
     const toks=tokenize(raw);
     let cur=[{v:rootData,path:'$'}];
     for(const tok of toks){
-      if(tok.t==='recursive')continue;
       const next=[];
-      if(tok.t==='key'&&toks.some(x=>x.t==='recursive')){
-        // 递归下降：从每个当前节点收集所有层级匹配
+      if(tok.t==='recursive'){
+        // 递归下降：仅对紧随 .. 的这一个属性名做全层级收集
         cur.forEach(c=>recursiveCollect(c.v,tok.v,c.path,next));
       }else{
         cur.forEach(c=>applyStep(c.v,tok).forEach(r=>next.push({v:r.v,path:c.path+r.path})));

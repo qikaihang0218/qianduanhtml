@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表格转图表 · Chart Maker</title>
+<style>
+  :root{--bg:#151a21;--bg2:#1d232c;--bg3:#252d38;--line:#333d4b;--fg:#e2e8f0;--dim:#93a1b5;--accent:#5b9bd5;--accent2:#4ec9b0;--gold:#d4a54a;--shadow:0 4px 18px rgba(0,0,0,.25)}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--accent2:#1a9c86;--gold:#a9761a;--shadow:0 4px 18px rgba(30,40,60,.1)}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:auto;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .titlebar{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{width:24px;height:24px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#5b9bd5,#4ec9b0);color:#fff;font-size:12px;font-weight:600}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  button,input,select{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  input{cursor:text}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:#274a6e;border-color:#3f6fb5;color:#dbe8ff}html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}
+  button.icon{padding:4px 9px;font-size:13px}
+  .wrap{max-width:1300px;margin:0 auto;padding:16px 18px 50px}
+  .grid{display:grid;grid-template-columns:320px 1fr;gap:12px;align-items:start}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--accent)}
+  .fld{margin-bottom:12px}.fld label{display:block;color:var(--dim);font-size:11.5px;margin-bottom:4px}
+  .fld input,.fld select{width:100%}
+  textarea{width:100%;min-height:120px;resize:vertical;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px;font:11.5px/1.6 "Cascadia Code",Consolas,monospace}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .seg button{padding:6px 4px;font-size:11px}
+  .seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .checkline{display:flex;align-items:center;gap:7px;padding:5px 0;font-size:12px;cursor:pointer}
+  .checkline input{accent-color:var(--accent);cursor:pointer}
+  .swatch{width:12px;height:12px;border-radius:3px;flex:none}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}.btns button{flex:1;min-width:88px}
+  .err{color:#e06b6b;font-size:12px;min-height:17px;margin-top:6px}
+  .hint{color:var(--dim);font-size:11.5px;line-height:1.85}
+  .chartcard{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .chartwrap{width:100%;overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .chartwrap svg{display:block;min-width:100%}
+  .empty{padding:60px 20px;text-align:center;color:var(--dim)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}.titlebar .sub{display:none}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">▤</div><h1>表格转图表</h1><span class="sub">Chart Maker</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="wrap"><div class="grid">
+
+  <div>
+    <div class="card">
+      <h3>数据输入</h3>
+      <textarea id="src" spellcheck="false" placeholder="标题,销量,利润&#10;一月,120,35&#10;二月,180,52&#10;三月,150,44"></textarea>
+      <div class="btns" style="margin-top:8px">
+        <button id="demoBtn">示例</button><button id="fileBtn">打开 xlsx</button><button id="clearBtn">清空</button>
+      </div>
+      <input type="file" id="fileIn" accept=".xlsx,.xls" style="display:none">
+      <div class="fld" style="margin-top:12px"><label>分隔符</label><select id="delim"><option value="auto">自动识别</option><option value=",">逗号 ,</option><option value="\t">制表符 Tab</option><option value=";">分号 ;</option><option value="|">竖线 |</option></select></div>
+      <label class="checkline"><input type="checkbox" id="header" checked> 首行为表头</label>
+      <div class="err" id="errBox"></div>
+    </div>
+
+    <div class="card">
+      <h3>图表类型</h3>
+      <div class="seg" id="typeSeg">
+        <button class="on" data-t="bar">柱状图</button><button data-t="hbar">条形图</button><button data-t="line">折线图</button>
+        <button data-t="area">面积图</button><button data-t="pie">饼图</button><button data-t="scatter">散点图</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>数据映射</h3>
+      <div class="fld"><label>分类轴（X / 标签）</label><select id="catCol"></select></div>
+      <div class="fld"><label>数值系列（可多选）</label><div id="seriesBox" class="hint">先粘贴数据</div></div>
+    </div>
+
+    <div class="card">
+      <h3>外观</h3>
+      <div class="fld"><label>图表标题</label><input type="text" id="title" placeholder="留空自动生成"></div>
+      <div class="fld"><label>宽度 / 高度（px）</label><div style="display:flex;gap:6px"><input type="number" id="cw" value="760" min="320" max="2000"><input type="number" id="ch" value="460" min="240" max="1600"></div></div>
+      <label class="checkline"><input type="checkbox" id="showVal"> 显示数值标签</label>
+      <label class="checkline"><input type="checkbox" id="showGrid" checked> 显示网格线</label>
+      <div class="btns" style="margin-top:10px"><button class="primary" id="drawBtn">绘制图表</button></div>
+    </div>
+
+    <div class="card">
+      <h3>导出</h3>
+      <div class="btns"><button id="svgBtn">下载 SVG</button><button id="pngBtn">下载 PNG</button></div>
+      <div class="hint" style="margin-top:8px">SVG 矢量可无损缩放；PNG 为 2 倍分辨率，便于粘贴到文档。</div>
+    </div>
+  </div>
+
+  <div class="chartcard">
+    <div class="chartwrap" id="chartWrap"><div class="empty">粘贴表格数据后点「绘制图表」</div></div>
+  </div>
+
+</div></div>
+<div class="toast" id="toast"></div>
+<script src="vendor/xlsx.full.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const K_THEME='chartmaker.theme.v1';
+const PALETTE=['#5b9bd5','#4ec9b0','#d4a54a','#e06b6b','#9b7bff','#62d0e8','#e8a0bf','#8bc34a','#ff8a65','#78909c'];
+function load(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let toastTimer=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),1800)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+/* ============ 数据解析（复用 CSV 工作台的 RFC4180 状态机） ============ */
+function detect(text){
+  const line=(text.split(/\r?\n/).find(l=>l.trim())||'');
+  let best=',',n=0;
+  for(const d of [',','\t',';','|']){const c=line.split(d).length-1;if(c>n){n=c;best=d}}
+  return best;
+}
+function parseCSV(text,delim){
+  const out=[],row=[];let field='',quoted=false,i=0;
+  if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
+  while(i<text.length){
+    const c=text[i];
+    if(quoted){
+      if(c==='"'){if(text[i+1]==='"'){field+='"';i+=2;continue}quoted=false;i++;continue}
+      field+=c;i++;continue;
+    }
+    if(c==='"'){quoted=true;i++;continue}
+    if(c===delim){row.push(field);field='';i++;continue}
+    if(c==='\r'||c==='\n'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);out.push(row.slice());row.length=0;field='';i++;continue}
+    field+=c;i++;
+  }
+  if(field!==''||row.length){row.push(field);out.push(row)}
+  return out.filter(r=>r.length>1||r[0]!=='');
+}
+let table=[],headers=[],chartType='bar';
+
+function loadData(){
+  const raw=$('src').value.trim();
+  if(!raw){$('errBox').textContent='';table=[];headers=[];renderMapping();return}
+  const d=$('delim').value==='auto'?detect(raw):($('delim').value==='\\t'?'\t':$('delim').value);
+  table=parseCSV(raw,d);
+  if(table.length<1){$('errBox').textContent='没有解析到数据';return}
+  const width=Math.max.apply(null,table.map(r=>r.length));
+  table=table.map(r=>{const x=r.slice();while(x.length<width)x.push('');return x});
+  headers=$('header').checked?table.shift().map((h,i)=>String(h||'列 '+(i+1))):table[0].map((_,i)=>'列 '+(i+1));
+  $('errBox').textContent=table.length?'已载入 '+table.length+' 行 × '+headers.length+' 列':'已载入表头，无数据行';
+  renderMapping();
+}
+function renderMapping(){
+  const sel=$('catCol');sel.innerHTML=headers.map((h,i)=>'<option value="'+i+'">'+esc(h)+'</option>').join('');
+  const box=$('seriesBox');
+  box.innerHTML=headers.map((h,i)=>'<label class="checkline"><input type="checkbox" class="ser" value="'+i+'"'+(i===1?' checked':'')+'><span class="swatch" style="background:'+PALETTE[(i-1+PALETTE.length)%PALETTE.length]+'"></span>'+esc(h)+'</label>').join('');
+}
+function selectedSeries(){return [...document.querySelectorAll('.ser:checked')].map(x=>+x.value)}
+
+/* ============ 绘图核心：全部基于 SVG 字符串，可独立测试 ============ */
+function niceMax(v){
+  if(v<=0)return 1;
+  const exp=Math.pow(10,Math.floor(Math.log10(v)));
+  const f=v/exp;
+  const nf=f<=1?1:f<=2?2:f<=5?5:10;
+  return nf*exp;
+}
+function fmtNum(v){
+  if(Math.abs(v)>=1e6)return (v/1e6).toFixed(1)+'M';
+  if(Math.abs(v)>=1e4)return (v/1e3).toFixed(0)+'k';
+  if(Number.isInteger(v))return String(v);
+  return v.toFixed(1);
+}
+function seriesData(table,cols){
+  return cols.map(ci=>table.map((r,ri)=>{
+    const y=parseFloat(r[ci]);
+    return {label:String(r[0]==null?'':r[0]),x:ri,y:isFinite(y)?y:0};
+  }));
+}
+// 生成 SVG；opts={type,title,cats,series,width,height,showVal,showGrid,names,colors}
+function buildChart(opts){
+  const W=opts.width,H=opts.height,t=opts.title||'';
+  const S=opts.series,n=S.length,cats=opts.cats,C=opts.colors||PALETTE;
+  const names=opts.names||S.map((_,i)=>'系列 '+(i+1));
+  const rotate=cats.length>8;
+  const pad={l:64,r:28,t:t?62:38,b:rotate?92:58};
+  const pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
+  let o='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="Segoe UI,Microsoft YaHei,sans-serif">';
+  o+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  if(t)o+='<text x="'+(W/2)+'" y="30" text-anchor="middle" font-size="18" font-weight="600" fill="#242a33">'+esc(t)+'</text>';
+  if(!n||!cats.length||!S[0].length)return o+'</svg>';
+
+  // 图例
+  if(n>1||opts.type==='pie'){
+    const legendItems=opts.type==='pie'?cats.map((c,i)=>({name:c,color:C[i%C.length]})):names.map((nm,i)=>({name:nm,color:C[i%C.length]}));
+    let lx=pad.l;
+    o+='<g font-size="12">';
+    legendItems.forEach(it=>{
+      const tw=String(it.name).length*7+30;
+      if(lx+tw>W-pad.r){lx=pad.l;o+='<g/>'}
+      o+='<rect x="'+lx+'" y="'+(t?42:20)+'" width="11" height="11" rx="2" fill="'+it.color+'"/>';
+      o+='<text x="'+(lx+16)+'" y="'+(t?52:30)+'" fill="#5a6472">'+esc(it.name)+'</text>';
+      lx+=tw;
+    });
+    o+='</g>';
+  }
+
+  if(opts.type==='pie')return pieChart(o,opts,pad,pw,ph,cats,S,C,names);
+
+  const flat=S.flat().map(d=>d.y);
+  const maxV=niceMax(Math.max(0,...flat)),minV=Math.min(0,...flat);
+  const range=maxV-minV||1;
+  const yOf=v=>pad.t+ph-(v-minV)/range*ph;
+  const gridN=5;
+
+  if(opts.type==='hbar'){
+    const groupH=ph/cats.length,barH=Math.max(3,groupH*0.72/n);
+    // 横向刻度线（沿数值方向）
+    if(opts.showGrid!==false)for(let g=0;g<=gridN;g++){
+      const v=minV+range*g/gridN,x=pad.l+(v-minV)/range*pw;
+      o+='<line x1="'+x+'" y1="'+pad.t+'" x2="'+x+'" y2="'+(pad.t+ph)+'" stroke="#e8ecf1" stroke-width="1"/>';
+      o+='<text x="'+x+'" y="'+(pad.t+ph+18)+'" text-anchor="middle" font-size="11" fill="#8a94a3">'+fmtNum(v)+'</text>';
+    }
+    o+='<line x1="'+(pad.l+(0-minV)/range*pw)+'" y1="'+pad.t+'" x2="'+(pad.l+(0-minV)/range*pw)+'" y2="'+(pad.t+ph)+'" stroke="#c9d1db" stroke-width="1"/>';
+    cats.forEach((c,i)=>{
+      const gy=pad.t+groupH*i+(groupH-groupH*0.72)/2;
+      S.forEach((s,k)=>{
+        const y=gy+k*barH,v=s[i]?s[i].y:0;
+        const x0=pad.l+(Math.min(0,v)-minV)/range*pw;
+        const x1=pad.l+(v-minV)/range*pw;
+        const w=Math.max(1,x1-x0);
+        o+='<rect x="'+x0+'" y="'+y+'" width="'+w+'" height="'+(barH-1)+'" fill="'+C[k%C.length]+'" rx="1"><title>'+esc(c)+' · '+esc(names[k])+' = '+v+'</title></rect>';
+        if(opts.showVal)o+='<text x="'+(x1+4)+'" y="'+(y+barH*0.72)+'" font-size="10" fill="#5a6472">'+fmtNum(v)+'</text>';
+      });
+      o+='<text x="'+(pad.l-8)+'" y="'+(pad.t+groupH*i+groupH/2+4)+'" text-anchor="end" font-size="11" fill="#6b7482">'+esc(String(c).slice(0,12))+'</text>';
+    });
+    return o+'</svg>';
+  }
+
+  // 纵向刻度与分类轴
+  if(opts.showGrid!==false)for(let g=0;g<=gridN;g++){
+    const v=minV+range*g/gridN,y=yOf(v);
+    o+='<line x1="'+pad.l+'" y1="'+y+'" x2="'+(W-pad.r)+'" y2="'+y+'" stroke="#e8ecf1" stroke-width="1"/>';
+    o+='<text x="'+(pad.l-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="#8a94a3">'+fmtNum(v)+'</text>';
+  }
+  if(minV<0)o+='<line x1="'+pad.l+'" y1="'+yOf(0)+'" x2="'+(W-pad.r)+'" y2="'+yOf(0)+'" stroke="#c9d1db" stroke-width="1"/>';
+  const step=pw/cats.length;
+  const xOf=i=>pad.l+step*(i+0.5);
+
+  if(opts.type==='scatter'){
+    S.forEach((s,k)=>s.forEach((d,i)=>{
+      const x=xOf(i),y=yOf(d.y);
+      o+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+C[k%C.length]+'" stroke="#fff" stroke-width="1"><title>'+esc(d.label)+' · '+esc(names[k])+' = '+d.y+'</title></circle>';
+      if(opts.showVal)o+='<text x="'+(x+7)+'" y="'+(y-7)+'" font-size="10" fill="#5a6472">'+fmtNum(d.y)+'</text>';
+    }));
+  }else if(opts.type==='line'||opts.type==='area'){
+    S.forEach((s,k)=>{
+      const pts=s.map((d,i)=>xOf(i)+','+yOf(d.y)).join(' ');
+      if(opts.type==='area'){
+        const base=yOf(Math.max(0,minV));
+        o+='<polygon points="'+xOf(0)+','+base+' '+pts+' '+xOf(s.length-1)+','+base+'" fill="'+C[k%C.length]+'" opacity="0.16"/>';
+      }
+      o+='<polyline points="'+pts+'" fill="none" stroke="'+C[k%C.length]+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+      s.forEach((d,i)=>{
+        o+='<circle cx="'+xOf(i)+'" cy="'+yOf(d.y)+'" r="3.5" fill="'+C[k%C.length]+'" stroke="#fff" stroke-width="1"><title>'+esc(d.label)+' · '+esc(names[k])+' = '+d.y+'</title></circle>';
+        if(opts.showVal)o+='<text x="'+(xOf(i))+'" y="'+(yOf(d.y)-9)+'" text-anchor="middle" font-size="10" fill="#5a6472">'+fmtNum(d.y)+'</text>';
+      });
+    });
+  }else{
+    const bw=step*0.76/n;
+    cats.forEach((c,i)=>{
+      S.forEach((s,k)=>{
+        const v=s[i]?s[i].y:0;
+        const x=pad.l+step*i+step*0.12+k*bw;
+        const y=yOf(Math.max(0,v)),h=Math.abs(yOf(v)-yOf(0))||1;
+        o+='<rect x="'+x+'" y="'+y+'" width="'+(bw-2)+'" height="'+h+'" fill="'+C[k%C.length]+'" rx="2"><title>'+esc(c)+' · '+esc(names[k])+' = '+v+'</title></rect>';
+        if(opts.showVal)o+='<text x="'+(x+bw/2)+'" y="'+(y-5)+'" text-anchor="middle" font-size="10" fill="#5a6472">'+fmtNum(v)+'</text>';
+      });
+    });
+  }
+  cats.forEach((c,i)=>{
+    if(rotate)o+='<text x="'+(xOf(i)-4)+'" y="'+(pad.t+ph+14)+'" transform="rotate(-35 '+(xOf(i)-4)+' '+(pad.t+ph+14)+')" text-anchor="end" font-size="11" fill="#6b7482">'+esc(String(c).slice(0,14))+'</text>';
+    else o+='<text x="'+xOf(i)+'" y="'+(pad.t+ph+18)+'" text-anchor="middle" font-size="11" fill="#6b7482">'+esc(String(c).slice(0,12))+'</text>';
+  });
+  return o+'</svg>';
+}
+function pieChart(o,opts,pad,pw,ph,cats,S,C,names){
+  const vals=cats.map((_,i)=>S[0][i]?S[0][i].y:0);
+  const total=vals.reduce((a,b)=>a+Math.max(0,b),0);
+  const cx=pad.l+pw/2,cy=pad.t+ph/2,r=Math.min(pw,ph)/2-10;
+  if(total<=0){o+='<text x="'+cx+'" y="'+cy+'" text-anchor="middle" fill="#8a94a3" font-size="14">无有效数据</text>';return o+'</svg>'}
+  let ang=-Math.PI/2;
+  vals.forEach((v,i)=>{
+    const a2=ang+Math.max(0,v)/total*Math.PI*2;
+    const large=(a2-ang)>Math.PI?1:0;
+    const x1=cx+r*Math.cos(ang),y1=cy+r*Math.sin(ang);
+    const x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+    o+='<path d="M '+cx+' '+cy+' L '+x1.toFixed(2)+' '+y1.toFixed(2)+' A '+r+' '+r+' 0 '+large+' 1 '+x2.toFixed(2)+' '+y2.toFixed(2)+' Z" fill="'+C[i%C.length]+'" stroke="#fff" stroke-width="1.5"><title>'+esc(cats[i])+' = '+v+'</title></path>';
+    if(opts.showVal){
+      const mid=(ang+a2)/2,rad=r*0.62;
+      const pct=(Math.max(0,v)/total*100).toFixed(0)+'%';
+      o+='<text x="'+(cx+rad*Math.cos(mid)).toFixed(2)+'" y="'+(cy+rad*Math.sin(mid)).toFixed(2)+'" text-anchor="middle" font-size="12" fill="#fff">'+pct+'</text>';
+    }
+    ang=a2;
+  });
+  o+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*0.42)+'" fill="#fff"/>';
+  o+='<text x="'+cx+'" y="'+cy+'" text-anchor="middle" font-size="12" fill="#6b7482">合计</text>';
+  o+='<text x="'+cx+'" y="'+(cy+18)+'" text-anchor="middle" font-size="13" font-weight="600" fill="#242a33">'+fmtNum(total)+'</text>';
+  return o+'</svg>';
+}
+
+/* ============ 交互 ============ */
+let currentSVG='';
+function draw(){
+  if(!table.length){$('errBox').textContent='请先粘贴数据';return}
+  const ci=+$('catCol').value;
+  const ser=selectedSeries();
+  if(!ser.length){$('errBox').textContent='请至少选择一个数值系列';return}
+  if(ser.indexOf(ci)>=0){$('errBox').textContent='数值系列不能与分类轴是同一列';return}
+  $('errBox').textContent='';
+  const cats=table.map(r=>String(r[ci]==null?'':r[ci]));
+  const dataRows=table.map(r=>{const row=r.slice();row.splice(ci,1);return row});
+  const map=ser.map(s=>s>ci?s-1:s);
+  const series=seriesData(dataRows,map);
+  const title=$('title').value.trim()||(ser.length===1?headers[ser[0]]:'多系列对比');
+  currentSVG=buildChart({
+    type:chartType,title:title,cats:cats,series:series,
+    width:Math.max(320,+$('cw').value||760),height:Math.max(240,+$('ch').value||460),
+    showVal:$('showVal').checked,showGrid:$('showGrid').checked,
+    names:ser.map(s=>headers[s]),colors:PALETTE
+  });
+  $('chartWrap').innerHTML=currentSVG;
+  toast('图表已绘制');
+}
+function downloadSVG(){
+  if(!currentSVG){toast('请先绘制图表');return}
+  const blob=new Blob([currentSVG],{type:'image/svg+xml;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='图表.svg';document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('已下载 SVG');
+}
+function downloadPNG(){
+  if(!currentSVG){toast('请先绘制图表');return}
+  const w=Math.max(320,+$('cw').value||760),h=Math.max(240,+$('ch').value||460);
+  const img=new Image();
+  const blob=new Blob([currentSVG],{type:'image/svg+xml;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  img.onload=()=>{
+    const cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;
+    const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.drawImage(img,0,0,cv.width,cv.height);
+    cv.toBlob(b=>{
+      const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='图表.png';document.body.appendChild(a);a.click();document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    },'image/png');
+    URL.revokeObjectURL(url);toast('已下载 PNG');
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('PNG 导出失败，可改用 SVG')};
+  img.src=url;
+}
+
+$('demoBtn').onclick=()=>{
+  $('src').value='月份,销售额,利润,订单数\n一月,120,35,820\n二月,180,52,1150\n三月,150,44,980\n四月,220,68,1420\n五月,195,59,1260\n六月,260,82,1680\n七月,240,75,1540';
+  $('delim').value=',';$('header').checked=true;loadData();draw();
+};
+$('clearBtn').onclick=()=>{$('src').value='';loadData();$('chartWrap').innerHTML='<div class="empty">粘贴表格数据后点「绘制图表」</div>';currentSVG=''};
+$('fileBtn').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
+      $('src').value=rows.map(row=>row.map(v=>{const s=String(v==null?'':v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n');
+      $('delim').value=',';loadData();toast('已载入 '+wb.SheetNames[0]);
+    }catch(err){$('errBox').textContent='读取失败：'+err.message}
+  };
+  r.readAsArrayBuffer(f);e.target.value='';
+};
+$('src').addEventListener('input',()=>{clearTimeout(window._ct);window._ct=setTimeout(loadData,200)});
+$('delim').onchange=loadData;
+$('header').onchange=loadData;
+$('catCol').onchange=draw;
+$('seriesBox').addEventListener('change',draw);
+document.querySelectorAll('#typeSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#typeSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');chartType=b.dataset.t;draw();
+});
+$('drawBtn').onclick=draw;
+$('svgBtn').onclick=downloadSVG;
+$('pngBtn').onclick=downloadPNG;
+$('themeBtn').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;save(K_THEME,next)};
+document.documentElement.dataset.theme=load(K_THEME,'dark');
+</script>
+</body>
+</html>

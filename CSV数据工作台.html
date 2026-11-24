@@ -109,7 +109,7 @@ function parseCSV(text,delim){
     if(c===delim){row.push(field);field='';i++;continue}
     if(c==='\r'||c==='\n'){
       if(c==='\r'&&text[i+1]==='\n')i++;
-      row.push(field);out.push(row);row.length=0;field='';i++;continue;
+      row.push(field);out.push(row.slice());row.length=0;field='';i++;continue;
     }
     field+=c;i++;
   }
