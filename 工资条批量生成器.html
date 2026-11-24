@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工资条批量生成器 · Payslip Batch Generator</title>
+<style>
+  :root{--bg:#1b1d21;--bg2:#23262b;--bg3:#2b2f36;--line:#383d45;--fg:#d8dde5;--dim:#8b93a1;--accent:#4c8dff;--hit:#ffc861;--ok:#57c26b;--err:#f07f76;--shadow:0 4px 18px rgba(0,0,0,.22)}
+  html[data-theme="light"]{--bg:#f4f6f9;--bg2:#fff;--bg3:#eef1f5;--line:#d9dee6;--fg:#242a33;--dim:#6b7482;--accent:#2f6fd0;--hit:#c98600;--ok:#2e9b48;--err:#d64b42;--shadow:0 4px 18px rgba(30,40,60,.1)}
+  *{box-sizing:border-box}html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);overflow:auto;font:13px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .titlebar{display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#4c8dff,#9b7bff);color:#fff;font-size:12px;font-weight:700}
+  .titlebar h1{font-size:14px;margin:0;font-weight:600}.titlebar .sub{color:var(--dim);font-size:12px}.sp{flex:1}
+  button,input,select{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:6px 11px;font-size:12px;cursor:pointer;font-family:inherit}
+  select{cursor:pointer}input[type=text]{cursor:text}input[type=color]{padding:2px;width:38px;height:28px;cursor:pointer}
+  button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:#2c4a78;border-color:#3f6fb5;color:#dbe8ff}html[data-theme="light"] button.primary{background:#2f6fd0;color:#fff}
+  button.ok{background:#244c34;border-color:#357a4d;color:#cdefd6}html[data-theme="light"] button.ok{background:#2e9b48;color:#fff}
+  button.icon{padding:4px 9px;font-size:13px}
+  .wrap{max-width:1320px;margin:0 auto;padding:16px 18px 50px}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:12px;align-items:start}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--accent)}
+  .drop{border:1.5px dashed var(--line);border-radius:9px;padding:24px 12px;text-align:center;color:var(--dim);cursor:pointer;transition:.15s;background:var(--bg)}
+  .drop:hover,.drop.over{border-color:var(--accent);color:var(--fg);background:rgba(76,141,255,.07)}
+  .drop .ico{font-size:28px;display:block;margin-bottom:6px;opacity:.75}.drop b{color:var(--fg)}
+  .filebar{display:none;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;background:var(--bg3);border-radius:6px;font-size:12px}
+  .filebar.on{display:flex}.filebar .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .filebar .meta{color:var(--dim);font-size:11px}
+  .field{margin-bottom:10px}.field>label{display:block;color:var(--dim);font-size:11.5px;margin-bottom:4px}
+  .field input[type=text],.field select{width:100%}
+  .mapgroup{margin-bottom:12px}
+  .mapgroup>.gt{color:var(--dim);font-size:11px;font-weight:600;margin:10px 0 6px;letter-spacing:.5px}
+  .maprow{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+  .maprow .lb{width:66px;flex:none;color:var(--fg);font-size:11.5px}
+  .maprow .rq{color:var(--err);font-size:11px}
+  .maprow select{flex:1;min-width:0;padding:4px 6px;font-size:11.5px}
+  .maprow select.auto{border-color:rgba(87,194,107,.5)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .check{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;cursor:pointer;font-size:12px;background:var(--bg)}
+  .check:hover{border-color:var(--accent)}.check input{margin:0;accent-color:var(--accent);cursor:pointer;flex:none}
+  .btnrow{display:flex;gap:7px;flex-wrap:wrap}.btnrow button{flex:1;min-width:98px}
+  .stat{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+  .stat .s{flex:1;min-width:70px;background:var(--bg3);border-radius:6px;padding:7px 9px;text-align:center}
+  .stat .s b{display:block;font-family:Consolas,monospace;font-size:16px;color:var(--accent)}
+  .hint{color:var(--dim);font-size:11.5px;line-height:1.85}
+  .hint code{background:var(--bg3);padding:1px 5px;border-radius:3px;font-family:Consolas,monospace;color:var(--fg)}
+  .err{color:var(--err);font-size:12px;margin-top:8px}.okmsg{color:var(--ok);font-size:12px;margin-top:8px}
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .toolbar .cnt{color:var(--dim);font-size:12px}.toolbar .cnt b{color:var(--fg)}
+  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .thumb{background:var(--bg2);border:2px solid var(--line);border-radius:9px;overflow:hidden;cursor:pointer;transition:.15s}
+  .thumb:hover{border-color:var(--accent)}.thumb.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,141,255,.18)}
+  .thumb canvas{display:block;width:100%;height:auto;background:#fff}
+  .thumb .cap{padding:6px 9px;font-size:11.5px;color:var(--dim);display:flex;align-items:center;gap:6px}
+  .thumb .cap b{color:var(--fg);font-size:12px}.thumb .cap .sq{margin-left:auto;color:var(--ok);font-size:11px}
+  .empty{padding:60px 20px;text-align:center;color:var(--dim);font-size:13px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,12px);background:var(--bg3);color:var(--fg);border:1px solid var(--accent);border-radius:7px;padding:7px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:30}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.titlebar .sub{display:none}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo">¥</div><h1>工资条批量生成器</h1><span class="sub">Payslip Batch Generator</span>
+  <span class="sp"></span><button class="icon" title="返回工具首页" onclick="location.href='index.html'">⌂</button><button class="icon" id="themeBtn" title="切换主题">◐</button>
+</header>
+<div class="wrap"><div class="grid">
+
+  <div>
+    <div class="card">
+      <h3>选择数据文件</h3>
+      <div class="drop" id="drop"><span class="ico">⇪</span><b>拖入 .xlsx / .xls / .csv</b><br>首行为表头 · 全程本地处理，不上传</div>
+      <input type="file" id="fileIn" accept=".xlsx,.xls,.csv" style="display:none">
+      <div class="filebar" id="filebar"><span class="nm" id="fname"></span><span class="meta" id="fmeta"></span><button class="icon" id="removeBtn" title="移除文件">×</button></div>
+      <div class="err" id="errBox"></div>
+    </div>
+
+    <div class="card" id="mapCard" style="display:none">
+      <h3>字段映射 <span style="color:var(--dim);font-weight:400;font-size:11px">已自动识别，可手动调整</span></h3>
+      <div id="mapArea"></div>
+    </div>
+
+    <div class="card">
+      <h3>模板设置</h3>
+      <div class="field"><label>标题</label><input type="text" id="titleIn" value="工资条"></div>
+      <div class="row2">
+        <div class="field"><label>副标题（留空用月份列）</label><input type="text" id="subIn" placeholder="如：2026年10月"></div>
+        <div class="field"><label>主题色</label><input type="color" id="colorIn" value="#4c8dff"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>金额精度</label><select id="precIn"><option value="2">保留 2 位</option><option value="1">保留 1 位</option><option value="0">取整</option></select></div>
+        <div class="field"><label>千分位分隔</label><select id="thouIn"><option value="1">开启（1,234.00）</option><option value="0">关闭（1234.00）</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="privacyIn" checked><span>隐私模式：一人一张独立工资条</span></label>
+      <div class="hint" style="margin-top:6px">· 未映射「实发工资」时，自动按 <code>应发合计 − 扣款合计</code> 计算。</div>
+    </div>
+
+    <div class="card">
+      <h3>执行</h3>
+      <div class="btnrow">
+        <button class="primary" id="genBtn" disabled>生成预览</button>
+        <button id="singleBtn" disabled>下载当前 PNG</button>
+        <button class="ok" id="zipBtn" disabled>下载全部 ZIP</button>
+      </div>
+      <div class="stat">
+        <div class="s"><b id="sRows">0</b>员工</div>
+        <div class="s"><b id="sMap">0</b>已映射字段</div>
+        <div class="s"><b id="sDone">0</b>已生成</div>
+      </div>
+      <div class="okmsg" id="okBox"></div>
+    </div>
+
+    <div class="card">
+      <h3>说明</h3>
+      <div class="hint">
+        · 支持 <code>xlsx / xls / csv</code>，SheetJS 本地解析，数据不离开浏览器。<br>
+        · 表头别名自动识别（如「底薪」→ 基本工资、「住房公积金」→ 公积金）。<br>
+        · 生成经典竖版表格工资条：基本信息 → 应发明细 → 扣款明细 → 实发合计。<br>
+        · ZIP 用存储模式打包，不二次压缩；文件名 <code>姓名-工资条-月份.png</code>。<br>
+        · 金额支持 <code>1,234.50</code> / <code>￥1234.5</code> 等格式自动解析。
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:0;padding-top:0">
+    <div class="toolbar" style="padding-top:14px">
+      <div class="cnt" id="cnt">共 <b>0</b> 张工资条</div>
+      <span class="sp"></span>
+      <button id="clearBtn" disabled>清空预览</button>
+    </div>
+    <div id="preview"><div class="empty">导入数据并点击「生成预览」后，工资条会显示在这里</div></div>
+  </div>
+
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script>
+/* ==PURE-START== */
+var FIELD_DEFS = [
+  {k:'name',   label:'姓名',    type:'info',   rq:true,  aliases:['姓名','员工姓名','名字','员工','职工','name','员工名称']},
+  {k:'id',     label:'工号',    type:'info',   rq:false, aliases:['工号','员工编号','员工号','编号','工號','id']},
+  {k:'dept',   label:'部门',    type:'info',   rq:false, aliases:['部门','所在部门','科室','dept','department']},
+  {k:'position',label:'职位',   type:'info',   rq:false, aliases:['职位','岗位','职务','position','title']},
+  {k:'month',  label:'月份',    type:'info',   rq:false, aliases:['月份','薪资月份','工资月份','期间','年月','month']},
+  {k:'base',   label:'基本工资',type:'income', aliases:['基本工资','底薪','基础工资','基本薪酬','base']},
+  {k:'bonus',  label:'绩效奖金',type:'income', aliases:['绩效奖金','绩效工资','绩效','奖金','bonus']},
+  {k:'overtime',label:'加班费', type:'income', aliases:['加班费','加班工资','加班','overtime']},
+  {k:'allowance',label:'津贴补贴',type:'income',aliases:['津贴补贴','补贴','津贴','餐补','交通补贴','福利补贴','allowance']},
+  {k:'other_add',label:'其他应发',type:'income',aliases:['其他应发','补发','其他收入']},
+  {k:'social', label:'社保',    type:'deduct', aliases:['社保','社会保险','养老保险','社保扣款','social']},
+  {k:'housing',label:'公积金',  type:'deduct', aliases:['住房公积金','公积金','housing']},
+  {k:'tax',    label:'个税',    type:'deduct', aliases:['个人所得税','所得税','个税','税款','tax']},
+  {k:'other_deduct',label:'其他扣款',type:'deduct',aliases:['其他扣款','其他扣除','迟到扣款','借款','扣款']},
+  {k:'net',    label:'实发工资',type:'sum',    aliases:['实发工资','实发薪资','实发','税后工资','净工资','net']}
+];
+
+function normHeader(s){
+  return String(s == null ? '' : s).replace(/[（(].*?[)）]/g,'').replace(/\s+/g,'').toLowerCase();
+}
+
+function guessField(header, defs){
+  var h = normHeader(header);
+  if(!h) return '';
+  var best = '', bestScore = 0;
+  for(var i=0;i<defs.length;i++){
+    var d = defs[i];
+    for(var j=0;j<d.aliases.length;j++){
+      var na = normHeader(d.aliases[j]);
+      if(!na) continue;
+      var score = 0;
+      if(h === na) score = 100;
+      else if(h.indexOf(na) >= 0 || na.indexOf(h) >= 0) score = 60 + Math.min(20, na.length * 2);
+      if(score > bestScore){ bestScore = score; best = d.k; }
+    }
+  }
+  return best;
+}
+
+function parseMoney(v){
+  if(typeof v === 'number') return isFinite(v) ? v : 0;
+  if(v == null) return 0;
+  var s = String(v).replace(/[,，\s￥¥$]/g,'');
+  if(!s) return 0;
+  var n = parseFloat(s);
+  return isFinite(n) ? n : 0;
+}
+
+function fmtMoney(v, precision, thousands){
+  var p = Number(precision) || 0;
+  var num = Number(v) || 0;
+  var s = Math.abs(num).toFixed(p);
+  if(thousands){
+    var parts = s.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    s = parts.join('.');
+  }
+  return (num < 0 ? '-' : '') + s;
+}
+
+function calcNet(row, map, defs){
+  if(map.net != null && map.net !== '' && row[map.net] != null && String(row[map.net]).trim() !== ''){
+    return parseMoney(row[map.net]);
+  }
+  var sum = 0;
+  for(var i=0;i<defs.length;i++){
+    var d = defs[i];
+    if(d.type === 'income' && map[d.k] != null && map[d.k] !== '') sum += parseMoney(row[map[d.k]]);
+    if(d.type === 'deduct' && map[d.k] != null && map[d.k] !== '') sum -= parseMoney(row[map[d.k]]);
+  }
+  return Math.round(sum * 100) / 100;
+}
+
+function makeFileName(name, month, idx){
+  var n = String(name == null ? '' : name).replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,30) || '员工';
+  var m = String(month == null ? '' : month).replace(/[^\d\-\年月]/g,'').slice(0,10);
+  var base = m ? (n + '-工资条-' + m) : (n + '-工资条');
+  return base + (idx > 0 ? '(' + (idx + 1) + ')' : '') + '.png';
+}
+
+var CRC_TABLE = (function(){
+  var t = new Uint32Array(256);
+  for(var i=0;i<256;i++){
+    var c = i;
+    for(var k=0;k<8;k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes){
+  var c = 0xFFFFFFFF;
+  for(var i=0;i<bytes.length;i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function buildZipU8(entries, now){
+  var enc = new TextEncoder();
+  var parts = [], central = [], offset = 0;
+  var d = now || new Date();
+  var dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF;
+  var dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+  entries.forEach(function(en){
+    var nb = enc.encode(en.name), body = en.bytes, crc = crc32(body);
+    var lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, dt, true); lh.setUint16(12, dd, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, body.length, true); lh.setUint32(22, body.length, true);
+    lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nb, body);
+    var ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, dt, true); ch.setUint16(14, dd, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, body.length, true); ch.setUint32(24, body.length, true);
+    ch.setUint16(28, nb.length, true); ch.setUint16(30, 0, true); ch.setUint16(32, 0, true);
+    ch.setUint16(34, 0, true); ch.setUint16(36, 0, true); ch.setUint32(38, 0, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nb);
+    offset += 30 + nb.length + body.length;
+  });
+  var cdSize = 0; central.forEach(function(u){ cdSize += u.length; });
+  var eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, entries.length, true); eo.setUint16(10, entries.length, true);
+  eo.setUint32(12, cdSize, true); eo.setUint32(16, offset, true);
+  var all = parts.concat(central, [new Uint8Array(eo.buffer)]);
+  var total = 0; all.forEach(function(u){ total += u.length; });
+  var out = new Uint8Array(total), p = 0;
+  all.forEach(function(u){ out.set(u, p); p += u.length; });
+  return out;
+}
+/* ==PURE-END== */
+
+var $ = function(id){ return document.getElementById(id); };
+var headers = [], records = [], autoMap = {}, mapping = {}, canvases = [], recMeta = [], selIdx = -1;
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function toast(msg){ var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(function(){ t.classList.remove('on'); }, 2200); }
+
+function initTheme(){
+  var th = localStorage.getItem('wbls-theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', th);
+  $('themeBtn').onclick = function(){
+    var cur = document.documentElement.getAttribute('data-theme');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('wbls-theme', next);
+  };
+}
+
+function readFile(f){
+  $('errBox').textContent = '';
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      var wb;
+      if(/\.csv$/i.test(f.name)){
+        wb = XLSX.read(new TextDecoder('utf-8').decode(new Uint8Array(e.target.result)), {type:'string'});
+      } else {
+        wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      }
+      if(!wb.SheetNames.length) throw new Error('文件没有工作表');
+      var ws = wb.Sheets[wb.SheetNames[0]];
+      var grid = XLSX.utils.sheet_to_json(ws, {header:1, defval:'', raw:false, blankrows:false});
+      if(!grid.length) throw new Error('工作表为空');
+      headers = grid[0].map(function(h,i){ return String(h == null || h === '' ? ('列' + (i+1)) : h); });
+      records = grid.slice(1).filter(function(r){ return r.some(function(c){ return String(c).trim() !== ''; }); })
+                     .map(function(r){ return headers.map(function(_,i){ return r[i] == null ? '' : r[i]; }); });
+      autoMap = {};
+      headers.forEach(function(h, i){ var k = guessField(h, FIELD_DEFS); if(k && autoMap[k] == null) autoMap[k] = i; });
+      buildMapUI();
+      $('fname').textContent = f.name;
+      $('fmeta').textContent = records.length + ' 行 · ' + headers.length + ' 列';
+      $('filebar').classList.add('on');
+      $('mapCard').style.display = '';
+      updateStats();
+      resetPreview();
+      toast('已读取 ' + records.length + ' 行数据');
+    }catch(err){ $('errBox').textContent = '读取失败：' + err.message; }
+  };
+  reader.onerror = function(){ $('errBox').textContent = '文件读取失败'; };
+  reader.readAsArrayBuffer(f);
+}
+
+function buildMapUI(){
+  var groups = [
+    {t:'基本信息', types:['info']},
+    {t:'应发项目', types:['income']},
+    {t:'扣款项目', types:['deduct']},
+    {t:'合计',     types:['sum']}
+  ];
+  var html = '';
+  groups.forEach(function(g){
+    html += '<div class="mapgroup"><div class="gt">' + g.t + '</div>';
+    FIELD_DEFS.filter(function(d){ return g.types.indexOf(d.type) >= 0; }).forEach(function(d){
+      var ai = autoMap[d.k];
+      var isAuto = ai != null;
+      html += '<div class="maprow"><span class="lb">' + d.label + (d.rq ? '<span class="rq">*</span>' : '') + '</span>';
+      html += '<select data-k="' + d.k + '" class="' + (isAuto ? 'auto' : '') + '"><option value="">— 不使用 —</option>';
+      headers.forEach(function(h, i){
+        html += '<option value="' + i + '"' + (isAuto && ai === i ? ' selected' : '') + '>' + esc(h) + '</option>';
+      });
+      html += '</select></div>';
+    });
+    html += '</div>';
+  });
+  $('mapArea').innerHTML = html;
+  Array.prototype.forEach.call($('mapArea').querySelectorAll('select'), function(sel){
+    sel.addEventListener('change', function(){ sel.classList.remove('auto'); updateStats(); });
+  });
+}
+
+function getMapping(){
+  var m = {};
+  Array.prototype.forEach.call($('mapArea').querySelectorAll('select'), function(sel){
+    if(sel.value !== '') m[sel.dataset.k] = Number(sel.value);
+  });
+  return m;
+}
+
+function getCfg(){
+  var monthIdx = mapping.month;
+  var autoSub = (monthIdx != null && records.length) ? String(records[0][monthIdx] || '') : '';
+  return {
+    title: $('titleIn').value.trim() || '工资条',
+    subtitle: $('subIn').value.trim() || autoSub,
+    color: $('colorIn').value,
+    precision: Number($('precIn').value),
+    thousands: $('thouIn').value === '1',
+    map: mapping,
+    defs: FIELD_DEFS,
+    scale: 2
+  };
+}
+
+function hexToRgba(hex, a){
+  var h = hex.replace('#','');
+  if(h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var n = parseInt(h, 16);
+  return 'rgba(' + ((n>>16)&255) + ',' + ((n>>8)&255) + ',' + (n&255) + ',' + a + ')';
+}
+
+function drawPayslip(ctx, row, cfg, W){
+  var PAD = 22, ROW = 27, GRP = 24;
+  var m = cfg.map;
+  var infos = FIELD_DEFS.filter(function(d){ return d.type === 'info' && d.k !== 'month' && m[d.k] != null; });
+  var incomes = FIELD_DEFS.filter(function(d){ return d.type === 'income' && m[d.k] != null; });
+  var deducts = FIELD_DEFS.filter(function(d){ return d.type === 'deduct' && m[d.k] != null; });
+  var netVal = calcNet(row, m, FIELD_DEFS);
+  var y = 0;
+  ctx.textBaseline = 'alphabetic';
+
+  ctx.fillStyle = cfg.color; ctx.fillRect(0, 0, W, 9); y = 9;
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#1f2937'; ctx.font = '600 20px "Microsoft YaHei",system-ui,sans-serif';
+  ctx.fillText(cfg.title, W/2, y + 31); y += 46;
+  if(cfg.subtitle){
+    ctx.fillStyle = '#6b7280'; ctx.font = '12px "Microsoft YaHei",system-ui,sans-serif';
+    ctx.fillText(cfg.subtitle, W/2, y + 15);
+  }
+  y += 26;
+
+  ctx.strokeStyle = cfg.color; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(PAD, y + .5); ctx.lineTo(W - PAD, y + .5); ctx.stroke();
+  y += 12;
+
+  var colW = (W - 2*PAD) / 2;
+  infos.forEach(function(d, i){
+    var col = i % 2, r = Math.floor(i / 2);
+    var x = PAD + col * colW, yy = y + r * 29;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#9ca3af'; ctx.font = '12px "Microsoft YaHei",system-ui,sans-serif';
+    ctx.fillText(d.label, x, yy + 17);
+    ctx.fillStyle = '#1f2937'; ctx.font = '500 13px "Microsoft YaHei",system-ui,sans-serif';
+    var v = String(row[m[d.k]] == null ? '' : row[m[d.k]]).trim() || '—';
+    ctx.fillText(v, x + 52, yy + 17);
+  });
+  y += Math.ceil(infos.length / 2) * 29;
+  y += 8;
+
+  ctx.fillStyle = '#f3f4f6'; ctx.fillRect(PAD, y, W - 2*PAD, 30);
+  ctx.fillStyle = '#374151'; ctx.font = '500 12px "Microsoft YaHei",system-ui,sans-serif';
+  ctx.textAlign = 'left'; ctx.fillText('项目', PAD + 12, y + 20);
+  ctx.textAlign = 'right'; ctx.fillText('金额（元）', W - PAD - 12, y + 20);
+  y += 30;
+
+  function group(title, list){
+    if(!list.length) return;
+    ctx.fillStyle = hexToRgba(cfg.color, .10); ctx.fillRect(PAD, y, W - 2*PAD, GRP);
+    ctx.fillStyle = cfg.color; ctx.font = '500 12px "Microsoft YaHei",system-ui,sans-serif';
+    ctx.textAlign = 'left'; ctx.fillText(title, PAD + 12, y + 17);
+    y += GRP;
+    list.forEach(function(d, i){
+      if(i % 2 === 1){ ctx.fillStyle = '#fafafa'; ctx.fillRect(PAD, y, W - 2*PAD, ROW); }
+      ctx.fillStyle = '#374151'; ctx.font = '12px "Microsoft YaHei",system-ui,sans-serif';
+      ctx.textAlign = 'left'; ctx.fillText(d.label, PAD + 14, y + 18);
+      ctx.fillStyle = '#111827'; ctx.font = '12px Consolas,"Microsoft YaHei",monospace';
+      ctx.textAlign = 'right'; ctx.fillText(fmtMoney(parseMoney(row[m[d.k]]), cfg.precision, cfg.thousands), W - PAD - 14, y + 18);
+      y += ROW;
+    });
+    ctx.strokeStyle = '#eef0f3'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(PAD, y + .5); ctx.lineTo(W - PAD, y + .5); ctx.stroke();
+  }
+  group('应发项目', incomes);
+  group('扣款项目', deducts);
+
+  y += 12;
+  ctx.fillStyle = hexToRgba(cfg.color, .14);
+  ctx.fillRect(PAD, y, W - 2*PAD, 54);
+  ctx.strokeStyle = cfg.color; ctx.lineWidth = 1;
+  ctx.strokeRect(PAD + .5, y + .5, W - 2*PAD - 1, 53);
+  ctx.fillStyle = '#374151'; ctx.font = '500 14px "Microsoft YaHei",system-ui,sans-serif';
+  ctx.textAlign = 'left'; ctx.fillText('实发工资', PAD + 14, y + 33);
+  ctx.fillStyle = cfg.color; ctx.font = '600 22px Consolas,"Microsoft YaHei",monospace';
+  ctx.textAlign = 'right'; ctx.fillText(fmtMoney(netVal, cfg.precision, cfg.thousands), W - PAD - 14, y + 35);
+  y += 54;
+
+  y += 20;
+  ctx.fillStyle = '#b0b6bf'; ctx.font = '10.5px "Microsoft YaHei",system-ui,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('本工资条属个人隐私，请妥善保管 · 前端工具集生成', W/2, y + 12);
+  return y + 18;
+}
+
+function renderTo(canvas, row, cfg){
+  var W = 460;
+  var tmp = document.createElement('canvas'); tmp.width = W; tmp.height = 3000;
+  var tc = tmp.getContext('2d');
+  var H = Math.ceil(drawPayslip(tc, row, cfg, W));
+  canvas.width = W * cfg.scale; canvas.height = H * cfg.scale;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  var ctx = canvas.getContext('2d');
+  ctx.setTransform(cfg.scale, 0, 0, cfg.scale, 0, 0);
+  drawPayslip(ctx, row, cfg, W);
+}
+
+function updateStats(){
+  mapping = getMapping();
+  var n = Object.keys(mapping).length;
+  $('sRows').textContent = records.length;
+  $('sMap').textContent = n;
+  $('sDone').textContent = canvases.length;
+  var ok = records.length > 0 && mapping.name != null;
+  $('genBtn').disabled = !ok;
+}
+
+function resetPreview(){
+  canvases = []; recMeta = []; selIdx = -1;
+  $('preview').innerHTML = '<div class="empty">导入数据并点击「生成预览」后，工资条会显示在这里</div>';
+  $('cnt').innerHTML = '共 <b>0</b> 张工资条';
+  $('singleBtn').disabled = true; $('zipBtn').disabled = true; $('clearBtn').disabled = true;
+  updateStats();
+}
+
+function fileNameFor(i){
+  var name = mapping.name != null ? String(recMeta[i].row[mapping.name] || '') : '';
+  var month = mapping.month != null ? String(recMeta[i].row[mapping.month] || '') : '';
+  return makeFileName(name, month, 0);
+}
+
+function generate(){
+  mapping = getMapping();
+  if(mapping.name == null){ toast('请先映射「姓名」字段'); return; }
+  var cfg = getCfg();
+  var frag = document.createDocumentFragment();
+  var wrap = document.createElement('div');
+  wrap.className = 'thumbs';
+  canvases = []; recMeta = [];
+  records.forEach(function(row, i){
+    var cv = document.createElement('canvas');
+    renderTo(cv, row, cfg);
+    var name = String(row[mapping.name] || '').trim() || ('员工' + (i+1));
+    var box = document.createElement('div');
+    box.className = 'thumb'; box.dataset.i = i;
+    box.appendChild(cv);
+    var cap = document.createElement('div'); cap.className = 'cap';
+    cap.innerHTML = '<b>' + esc(name) + '</b><span>' + esc(String(row[mapping.dept] || '')) + '</span><span class="sq">✓</span>';
+    box.appendChild(cap);
+    box.addEventListener('click', function(){ selectThumb(i); });
+    wrap.appendChild(box);
+    canvases.push(cv);
+    recMeta.push({row: row, name: name});
+  });
+  frag.appendChild(wrap);
+  $('preview').innerHTML = ''; $('preview').appendChild(frag);
+  $('cnt').innerHTML = '共 <b>' + canvases.length + '</b> 张工资条';
+  if(canvases.length) selectThumb(0);
+  $('singleBtn').disabled = !canvases.length; $('zipBtn').disabled = !canvases.length; $('clearBtn').disabled = !canvases.length;
+  $('okBox').textContent = '已生成 ' + canvases.length + ' 张工资条，点击缩略图可选中';
+  updateStats();
+}
+
+function selectThumb(i){
+  selIdx = i;
+  Array.prototype.forEach.call($('preview').querySelectorAll('.thumb'), function(el){
+    el.classList.toggle('sel', Number(el.dataset.i) === i);
+  });
+}
+
+function canvasToBlob(cv){
+  return new Promise(function(res){ cv.toBlob(function(b){ res(b); }, 'image/png'); });
+}
+
+function saveBlob(blob, name){
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function downloadSingle(){
+  if(selIdx < 0 || !canvases[selIdx]) return;
+  canvasToBlob(canvases[selIdx]).then(function(b){
+    saveBlob(b, fileNameFor(selIdx));
+    toast('已下载 ' + fileNameFor(selIdx));
+  });
+}
+
+function downloadZip(){
+  if(!canvases.length) return;
+  var btn = $('zipBtn'); btn.disabled = true; btn.textContent = '打包中…';
+  Promise.all(canvases.map(function(cv){ return canvasToBlob(cv); })).then(function(blobs){
+    return Promise.all(blobs.map(function(b){ return b.arrayBuffer(); }));
+  }).then(function(bufs){
+    var counts = {}, entries = bufs.map(function(buf, i){
+      var base = fileNameFor(i).replace(/\.png$/i, '');
+      var n = counts[base] || 0; counts[base] = n + 1;
+      var name = base + (n ? '(' + (n+1) + ')' : '') + '.png';
+      return {name: name, bytes: new Uint8Array(buf)};
+    });
+    var zip = buildZipU8(entries);
+    saveBlob(new Blob([zip], {type:'application/zip'}), '工资条批量-' + new Date().toISOString().slice(0,10) + '.zip');
+    toast('已打包 ' + entries.length + ' 张工资条');
+  }).catch(function(e){ toast('打包失败：' + e.message); }).then(function(){
+    btn.disabled = false; btn.textContent = '下载全部 ZIP';
+  });
+}
+
+function bind(){
+  initTheme();
+  var drop = $('drop'), fi = $('fileIn');
+  drop.addEventListener('click', function(){ fi.click(); });
+  fi.addEventListener('change', function(){ if(fi.files[0]) readFile(fi.files[0]); });
+  ['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function(e){ var f = e.dataTransfer.files[0]; if(f) readFile(f); });
+  $('removeBtn').addEventListener('click', function(){
+    fi.value = ''; headers = []; records = []; autoMap = {};
+    $('filebar').classList.remove('on'); $('mapCard').style.display = 'none';
+    $('mapArea').innerHTML = ''; $('okBox').textContent = ''; resetPreview();
+  });
+  ['titleIn','subIn','colorIn','precIn','thouIn','privacyIn'].forEach(function(id){
+    $(id).addEventListener('change', function(){ if(canvases.length) generate(); });
+  });
+  $('genBtn').addEventListener('click', generate);
+  $('singleBtn').addEventListener('click', downloadSingle);
+  $('zipBtn').addEventListener('click', downloadZip);
+  $('clearBtn').addEventListener('click', resetPreview);
+}
+bind();
+</script>
+</body>
+</html>
