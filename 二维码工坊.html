@@ -1,0 +1,3091 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>二维码工坊 · QR Workshop</title>
+<meta name="description" content="纯前端二维码批量生成与图片识别工具，自写编码器与解码器，零上传零外联。">
+<style>
+:root{
+  --bg:#1b1d21; --bg2:#23262b; --bg3:#2b2f36; --line:#383d45;
+  --fg:#d8dde5; --fg-dim:#8b93a1; --accent:#4c8dff; --hit:#ffc861;
+  --grp:#9b7bff; --err:#f07f76; --ok:#57c26b;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.titlebar{
+  display:flex; align-items:center; gap:12px; padding:10px 16px;
+  background:var(--bg2); border-bottom:1px solid var(--line); flex:0 0 auto;
+}
+.titlebar h1{font-size:15px; margin:0; font-weight:600; letter-spacing:.3px}
+.titlebar .stat{margin-left:auto; font-size:12px; color:var(--fg-dim); display:flex; gap:14px}
+.titlebar .stat b{color:var(--ok); font-weight:500}
+.tabs{display:flex; gap:2px; background:var(--bg2); padding:0 16px; border-bottom:1px solid var(--line); flex:0 0 auto}
+.tabs button{
+  background:none; border:none; border-bottom:2px solid transparent; color:var(--fg-dim);
+  padding:9px 18px; font-size:13px; cursor:pointer; font-family:inherit;
+}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{color:var(--accent); border-bottom-color:var(--accent)}
+main{flex:1 1 auto; display:flex; min-height:0}
+.pane{flex:1 1 0; min-width:0; display:flex; flex-direction:column; min-height:0}
+.pane + .pane{border-left:1px solid var(--line)}
+.pane > header{
+  padding:8px 14px; font-size:12px; color:var(--fg-dim); background:var(--bg2);
+  border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; flex:0 0 auto;
+}
+.pane > header .sp{margin-left:auto}
+.body{flex:1 1 auto; overflow:auto; padding:14px; min-height:0}
+.optbar{
+  display:flex; flex-wrap:wrap; gap:10px 16px; padding:10px 14px;
+  background:var(--bg2); border-bottom:1px solid var(--line); flex:0 0 auto; align-items:center;
+}
+.fld{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--fg-dim)}
+.fld label{white-space:nowrap}
+select,input[type=number],input[type=text],textarea{
+  background:var(--bg3); color:var(--fg); border:1px solid var(--line);
+  border-radius:4px; padding:4px 7px; font-family:inherit; font-size:12px;
+}
+select:focus,input:focus,textarea:focus{outline:none; border-color:var(--accent)}
+input[type=color]{
+  width:30px; height:26px; padding:0; border:1px solid var(--line);
+  border-radius:4px; background:var(--bg3); cursor:pointer;
+}
+textarea{width:100%; min-height:150px; resize:vertical; line-height:1.7; font-size:13px}
+button.btn{
+  background:var(--bg3); color:var(--fg); border:1px solid var(--line); border-radius:4px;
+  padding:5px 12px; font-size:12px; cursor:pointer; font-family:inherit;
+}
+button.btn:hover{border-color:var(--accent); color:#fff}
+button.btn:disabled{opacity:.45; cursor:not-allowed}
+button.btn.pri{background:var(--accent); border-color:var(--accent); color:#fff}
+button.btn.pri:hover{filter:brightness(1.12)}
+.hint{font-size:12px; color:var(--fg-dim); line-height:1.75}
+.hint code{background:var(--bg3); padding:1px 5px; border-radius:3px; font-size:11px}
+.emptystate{
+  color:var(--fg-dim); text-align:center; padding:60px 20px; font-size:13px; line-height:2;
+}
+.cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px}
+.card{
+  background:var(--bg2); border:1px solid var(--line); border-radius:6px;
+  padding:10px; display:flex; flex-direction:column; gap:8px;
+}
+.card .thumb{
+  background:#fff; border-radius:4px; display:flex; align-items:center;
+  justify-content:center; overflow:hidden; aspect-ratio:1; padding:8px;
+}
+.card .thumb canvas,.card .thumb svg{max-width:100%; max-height:100%; display:block; image-rendering:pixelated}
+.card .cap{font-size:11px; color:var(--fg-dim); word-break:break-all; line-height:1.5; max-height:3em; overflow:hidden}
+.card .acts{display:flex; gap:6px}
+.card .acts button{flex:1; padding:3px 0; font-size:11px}
+.reslist{display:flex; flex-direction:column; gap:10px}
+.res{background:var(--bg2); border:1px solid var(--line); border-radius:6px; padding:10px 12px}
+.res .rh{display:flex; align-items:center; gap:8px; margin-bottom:6px; font-size:12px}
+.res .rh .nm{color:var(--fg-dim); word-break:break-all}
+.res .rh .tag{
+  background:var(--bg3); border:1px solid var(--line); border-radius:3px;
+  padding:0 6px; font-size:11px; color:var(--hit);
+}
+.res .rh .sp{margin-left:auto}
+.res .val{
+  font-family:Consolas,Monaco,monospace; font-size:12.5px; background:var(--bg);
+  border:1px solid var(--line); border-radius:4px; padding:8px 10px;
+  word-break:break-all; white-space:pre-wrap; max-height:200px; overflow:auto;
+}
+.res.fail{border-color:#5a3a38}
+.res.fail .val{color:var(--err)}
+.drop{
+  border:2px dashed var(--line); border-radius:8px; padding:38px 20px; text-align:center;
+  color:var(--fg-dim); font-size:13px; line-height:2; transition:border-color .15s,background .15s;
+  cursor:pointer;
+}
+.drop:hover,.drop.over{border-color:var(--accent); background:rgba(76,141,255,.06); color:var(--fg)}
+footer{
+  flex:0 0 auto; padding:6px 16px; font-size:11px; color:var(--fg-dim);
+  background:var(--bg2); border-top:1px solid var(--line); display:flex; gap:16px;
+}
+#toast{
+  position:fixed; left:50%; bottom:52px; transform:translateX(-50%) translateY(14px);
+  background:var(--bg3); border:1px solid var(--line); color:var(--fg);
+  padding:8px 18px; border-radius:6px; font-size:13px; opacity:0; pointer-events:none;
+  transition:opacity .18s,transform .18s; z-index:99; max-width:80vw;
+}
+#toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+#toast.err{border-color:var(--err); color:var(--err)}
+.pop{
+  position:fixed; inset:0; background:rgba(0,0,0,.62); display:none;
+  align-items:center; justify-content:center; z-index:100; padding:24px;
+}
+.pop.on{display:flex}
+.pop .box{
+  background:var(--bg2); border:1px solid var(--line); border-radius:8px;
+  max-width:720px; width:100%; max-height:80vh; overflow:auto; padding:20px 24px;
+}
+.pop h2{margin:0 0 12px; font-size:15px}
+.pop table{border-collapse:collapse; font-size:12.5px; width:100%}
+.pop td{padding:4px 10px 4px 0; vertical-align:top}
+.pop td:first-child{white-space:nowrap; color:var(--hit); font-family:Consolas,monospace}
+.pop .close{float:right}
+.hidden{display:none !important}
+/* ---------- 放大查看 ---------- */
+.zoomable{cursor:zoom-in}
+#zoom{
+  position:fixed; inset:0; background:rgba(0,0,0,.88); display:none;
+  overflow:hidden; z-index:120; cursor:grab; touch-action:none;
+}
+#zoom.on{display:block}
+#zoom.drag{cursor:grabbing}
+#zoom img{
+  position:absolute; left:50%; top:50%; transform-origin:center center;
+  background:#fff; box-shadow:0 10px 48px rgba(0,0,0,.65);
+  image-rendering:pixelated; will-change:transform; user-select:none; -webkit-user-drag:none;
+}
+#zoom .ztitle{
+  position:fixed; left:16px; top:14px; max-width:56vw; font-size:12px; color:var(--fg-dim);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; z-index:2;
+}
+#zoom .zbar{
+  position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:2;
+  display:flex; align-items:center; gap:6px; padding:6px 10px;
+  background:var(--bg2); border:1px solid var(--line); border-radius:8px;
+}
+#zoom .zbar button{padding:3px 10px; font-size:12px}
+#zoom .zbar .pct{
+  min-width:56px; text-align:center; font-family:Consolas,Monaco,monospace;
+  font-size:12px; color:var(--fg-dim);
+}
+#zoom .zhint{
+  position:fixed; right:16px; bottom:24px; font-size:11px; color:var(--fg-dim); z-index:2;
+}
+#printArea{display:none}
+/* ---------- 标签工坊 ---------- */
+.lab{display:flex; flex-direction:column; gap:10px}
+.labbox{background:var(--bg2); border:1px solid var(--line); border-radius:6px; padding:10px 12px}
+.labbox > h3{
+  margin:0 0 8px; font-size:12px; font-weight:600; color:var(--fg-dim);
+  letter-spacing:.5px; display:flex; align-items:center; gap:8px;
+}
+.labbox > h3 .n{
+  background:var(--bg3); border:1px solid var(--line); border-radius:3px;
+  width:16px; height:16px; display:inline-flex; align-items:center; justify-content:center;
+  font-size:10px; color:var(--accent);
+}
+.labgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px 12px}
+.labgrid .fld{justify-content:space-between}
+.labgrid .fld input[type=number],.labgrid .fld select,.labgrid .fld input[type=text]{width:78px}
+.seqrow{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center}
+.seqrow .fld{font-size:12px}
+.seqrow input[type=number]{width:74px}
+.seqrow input[type=text]{width:110px}
+.maprow{display:flex; flex-wrap:wrap; gap:8px 14px}
+.maprow .fld select{min-width:150px; max-width:230px}
+.datarow{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px}
+.datarow .sep{width:1px; height:20px; background:var(--line)}
+.tagline{font-size:11px; color:var(--fg-dim)}
+.tagline b{color:var(--ok); font-weight:500}
+.tagline .warn{color:var(--hit)}
+.tagline .bad{color:var(--err)}
+.labprev{display:grid; gap:8px; justify-content:center}
+.labcard{background:#fff; border-radius:3px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.labcard img{display:block; width:100%; height:100%}
+.errlist{max-height:150px; overflow:auto; font-size:12px; line-height:1.7}
+.errlist div{color:var(--err)}
+.errlist div.ok{color:var(--ok)}
+.logoPrev{
+  width:34px; height:34px; border:1px solid var(--line); border-radius:4px;
+  background:var(--bg3); object-fit:contain; display:none;
+}
+.logoPrev.on{display:block}
+@media print{
+  html,body{height:auto; overflow:visible; display:block; background:#fff; color:#000}
+  .titlebar,.tabs,main,footer,#toast,.pop,#printArea ~ *,#zoom{display:none !important}
+  #printArea{display:block !important}
+  #printArea .psheet{display:grid; grid-template-columns:repeat(3,1fr); gap:8mm}
+  #printArea .pitem{
+    break-inside:avoid; page-break-inside:avoid; text-align:center;
+    border:none; padding:0; overflow:hidden;
+  }
+  #printArea .pitem img{max-width:100%; height:auto; display:block; margin:0 auto}
+  #printArea .ptxt{
+    font:9pt/1.4 Consolas,Monaco,monospace; color:#000;
+    word-break:break-all; margin-top:2mm;
+  }
+  @page{margin:10mm}
+}
+</style>
+</head>
+<body>
+
+<div class="titlebar">
+  <h1>二维码工坊</h1>
+  <div class="stat">
+    <span id="capStat">自写编码器 · 自写解码器</span>
+    <b>零上传</b>
+  </div>
+</div>
+
+<div class="tabs">
+  <button data-mode="gen" class="on">批量生成</button>
+  <button data-mode="lab">标签工坊</button>
+  <button data-mode="dec">图片识别</button>
+</div>
+
+<main>
+  <!-- 生成 -->
+  <section class="pane" id="paneGen">
+    <header>输入<span class="sp">一行一条，空行忽略</span></header>
+    <div class="body">
+      <textarea id="txt" spellcheck="false" placeholder="每行一条内容，例如：&#10;https://example.com&#10;WIFI:T:WPA;S:MyNet;P:12345678;;&#10;订单号 A1001"></textarea>
+      <div class="hint" style="margin-top:10px">
+        支持自动识别内容类型并选择最优编码模式（纯数字 / 大写字母数字 / 中文与符号走 UTF-8 字节模式）。
+        单条超过所选纠错级别的容量时会自动提升版本，最大版本 40。
+      </div>
+    </div>
+  </section>
+
+  <section class="pane" id="paneOut">
+    <header>输出<span class="sp" id="outStat">0 张</span></header>
+    <div class="optbar">
+      <div class="fld"><label>纠错</label>
+        <select id="ecc">
+          <option value="L">L · 7%</option>
+          <option value="M" selected>M · 15%</option>
+          <option value="Q">Q · 25%</option>
+          <option value="H">H · 30%</option>
+        </select>
+      </div>
+      <div class="fld"><label>尺寸</label>
+        <select id="sizeSel">
+          <option value="256">256</option>
+          <option value="512" selected>512</option>
+          <option value="768">768</option>
+          <option value="1024">1024</option>
+          <option value="2048">2048</option>
+        </select>
+      </div>
+      <div class="fld"><label>边距</label>
+        <select id="margin">
+          <option value="0">0</option>
+          <option value="2">2</option>
+          <option value="4" selected>4</option>
+          <option value="6">6</option>
+        </select>
+      </div>
+      <div class="fld"><label>样式</label>
+        <select id="style">
+          <option value="square" selected>方块</option>
+          <option value="dot">圆点</option>
+        </select>
+      </div>
+      <div class="fld"><label>前景</label><input type="color" id="fg" value="#000000"></div>
+      <div class="fld"><label>背景</label><input type="color" id="bg" value="#ffffff"></div>
+      <div class="fld"><label>文件名</label><input type="text" id="prefix" value="qrcode" style="width:100px"></div>
+    </div>
+    <div class="body">
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <button class="btn pri" id="btnGen">生成（Ctrl+Enter）</button>
+        <button class="btn" id="btnZip">下载全部 ZIP</button>
+        <button class="btn" id="btnClear">清空</button>
+        <button class="btn" id="btnDemo">填入示例</button>
+      </div>
+      <div id="outWrap">
+        <div class="emptystate">还没有生成二维码<br>在左侧输入内容后点「生成」</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 标签工坊 -->
+  <section class="pane hidden" id="paneLabIn">
+    <header>数据源<span class="sp" id="labDataStat">0 条</span></header>
+    <div class="body">
+      <div class="lab">
+        <div class="labbox">
+          <h3><span class="n">1</span>导入数据</h3>
+          <div class="datarow">
+            <button class="btn" id="btnLabImport">导入 Excel / CSV</button>
+            <input type="file" id="labFile" accept=".xlsx,.xls,.csv" class="hidden">
+            <span class="sep"></span>
+            <button class="btn" id="btnLabDemo">填入示例</button>
+            <button class="btn" id="btnLabClear">清空</button>
+          </div>
+          <textarea id="labTxt" spellcheck="false" placeholder="可直接粘贴，制表符或逗号分隔；首行为表头&#10;编号&#9;名称&#9;规格&#10;A1001&#9;螺丝刀&#9;6×100mm"></textarea>
+          <div class="tagline" id="labTxtStat">首行为表头，一行一条数据</div>
+        </div>
+
+        <div class="labbox">
+          <h3><span class="n">2</span>字段映射</h3>
+          <div class="maprow">
+            <div class="fld"><label>编码内容</label><select id="mapCode"></select></div>
+            <div class="fld"><label>标签标题</label><select id="mapTitle"></select></div>
+            <div class="fld"><label>标签副文</label><select id="mapSub"></select></div>
+          </div>
+          <div class="tagline">「编码内容」决定二维码 / 条形码里装什么；标题与副文只印在标签上。</div>
+        </div>
+
+        <div class="labbox">
+          <h3><span class="n">3</span>流水号批量</h3>
+          <div class="seqrow">
+            <div class="fld"><label>前缀</label><input type="text" id="seqPre" value="SN-" style="width:90px"></div>
+            <div class="fld"><label>后缀</label><input type="text" id="seqSuf" value="" style="width:70px"></div>
+            <div class="fld"><label>起始</label><input type="number" id="seqStart" value="1" min="0"></div>
+            <div class="fld"><label>步长</label><input type="number" id="seqStep" value="1" min="1"></div>
+            <div class="fld"><label>位数</label><input type="number" id="seqPad" value="6" min="1" max="12"></div>
+            <div class="fld"><label>数量</label><input type="number" id="seqCount" value="20" min="1" max="2000"></div>
+          </div>
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn" id="btnSeq">生成流水号</button>
+            <button class="btn" id="btnSeqAppend">追加到现有数据</button>
+            <span class="tagline" id="seqPrev"></span>
+          </div>
+        </div>
+
+        <div class="labbox">
+          <h3><span class="n">4</span>数据校验</h3>
+          <div class="errlist" id="labCheck">尚未校验</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pane hidden" id="paneLabOut">
+    <header>版式与输出<span class="sp" id="labStat">0 张</span></header>
+    <div class="optbar">
+      <div class="fld"><label>码型</label>
+        <select id="labKind">
+          <option value="bar" selected>条形码</option>
+          <option value="qr">二维码</option>
+          <option value="both">二维码 + 条形码</option>
+        </select>
+      </div>
+      <div class="fld"><label>码制</label>
+        <select id="barType">
+          <option value="CODE128" selected>CODE128</option>
+          <option value="EAN13">EAN-13</option>
+          <option value="EAN8">EAN-8</option>
+          <option value="UPCA">UPC-A</option>
+          <option value="CODE39">CODE39</option>
+          <option value="ITF14">ITF-14</option>
+        </select>
+      </div>
+      <div class="fld"><label>纠错</label>
+        <select id="labEcc">
+          <option value="L">L · 7%</option>
+          <option value="M" selected>M · 15%</option>
+          <option value="Q">Q · 25%</option>
+          <option value="H">H · 30%</option>
+        </select>
+      </div>
+      <div class="fld"><label>条高</label>
+        <select id="barH">
+          <option value="40">40</option>
+          <option value="60" selected>60</option>
+          <option value="80">80</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+      <div class="fld"><label>静区</label>
+        <select id="barQuiet">
+          <option value="4">4</option>
+          <option value="10" selected>10</option>
+          <option value="16">16</option>
+        </select>
+      </div>
+    </div>
+    <div class="optbar">
+      <div class="fld"><label>标签宽</label><input type="number" id="labW" value="50" min="20" max="210" step="1"><span>mm</span></div>
+      <div class="fld"><label>标签高</label><input type="number" id="labH" value="30" min="15" max="297" step="1"><span>mm</span></div>
+      <div class="fld"><label>列数</label><input type="number" id="labCols" value="3" min="1" max="10"></div>
+      <div class="fld"><label>页边距</label><input type="number" id="labPad" value="10" min="0" max="40"><span>mm</span></div>
+      <div class="fld"><label>间距</label><input type="number" id="labGap" value="3" min="0" max="20"><span>mm</span></div>
+      <div class="fld"><label>条码文字</label>
+        <select id="barText"><option value="1" selected>显示</option><option value="0">隐藏</option></select>
+      </div>
+    </div>
+    <div class="optbar">
+      <div class="fld"><label>标签标题</label><input type="text" id="labTitle" value="" placeholder="如：XX 公司" style="width:120px"></div>
+      <div class="fld"><label>底部文字</label><input type="text" id="labFoot" value="" placeholder="如：质检合格" style="width:120px"></div>
+      <div class="fld"><label>水印</label><input type="text" id="labMark" value="" placeholder="如：内部资料" style="width:100px"></div>
+      <div class="fld"><label>Logo</label>
+        <button class="btn" id="btnLogo">选择图片</button>
+        <input type="file" id="logoFile" accept="image/*" class="hidden">
+        <img class="logoPrev" id="logoPrev" alt="">
+        <button class="btn" id="btnLogoClear">清除</button>
+      </div>
+      <div class="fld"><label>文件名</label><input type="text" id="labPrefix" value="label" style="width:90px"></div>
+    </div>
+    <div class="body">
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <button class="btn pri" id="btnLabGen">生成预览</button>
+        <button class="btn" id="btnLabPrint">打印 / 导出 PDF</button>
+        <button class="btn" id="btnLabZip">下载全部 PNG（ZIP）</button>
+      </div>
+      <div id="labWrap">
+        <div class="emptystate">还没有标签<br>在左侧导入数据或生成流水号后点「生成预览」</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 识别 -->
+  <section class="pane hidden" id="paneDec" style="flex:1 1 auto">
+    <header>识别<span class="sp" id="decStat">0 张</span></header>
+    <div class="body">
+      <div class="drop" id="drop">
+        点击选择图片，或把图片拖到这里<br>
+        <span style="font-size:12px">支持 PNG / JPEG / WebP / GIF / BMP，可一次多选</span>
+      </div>
+      <input type="file" id="fileIn" accept="image/*" multiple class="hidden">
+      <div style="display:flex;gap:8px;margin:12px 0">
+        <button class="btn" id="btnCopyAll">复制全部结果</button>
+        <button class="btn" id="btnClearDec">清空</button>
+      </div>
+      <div id="decWrap">
+        <div class="emptystate">还没有识别结果<br>选择或拖入包含二维码的图片</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>全部计算在本地浏览器完成，不上传任何数据</span>
+  <span id="footStat"></span>
+</footer>
+
+<div id="toast"></div>
+<div id="zoom">
+  <div class="ztitle" id="zoomTitle"></div>
+  <img id="zoomImg" alt="">
+  <div class="zbar">
+    <button class="btn" id="zoomOut" title="缩小（滚轮下 / -）">−</button>
+    <span class="pct" id="zoomPct">100%</span>
+    <button class="btn" id="zoomIn" title="放大（滚轮上 / +）">+</button>
+    <button class="btn" id="zoomFit" title="适应窗口（0）">适应</button>
+    <button class="btn" id="zoomOne" title="原始像素 1:1（双击图）">1:1</button>
+    <button class="btn" id="zoomClose" title="关闭（Esc）">关闭</button>
+  </div>
+  <div class="zhint">滚轮缩放 · 拖拽平移 · 双击切换 1:1 · Esc 关闭</div>
+</div>
+<div id="printArea"></div>
+
+<script>
+'use strict';
+
+/* ============================ 通用工具 ============================ */
+var $ = function (id) { return document.getElementById(id); };
+var MAX_FILES = 200;
+var MAX_IMG_BYTES = 20 * 1024 * 1024;
+var MAX_PIXELS = 30000000;
+var PREF_KEY = 'qrcode.prefs.v1';
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+var toastTimer = 0;
+function toast(msg, isErr) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.className = 'on' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.className = ''; }, 2400);
+}
+function stamp() {
+  var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' +
+    p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+function saveBlob(blob, name) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+}
+function safeName(s) {
+  var r = String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim();
+  if (!r || /^[._\-\s]+$/.test(r)) r = 'qrcode';
+  return r.slice(0, 80);
+}
+function fmtBytes(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1048576).toFixed(2) + ' MB';
+}
+
+/* ============================ GF(256) 与 Reed-Solomon ============================ */
+var GF_EXP = new Uint8Array(512);
+var GF_LOG = new Uint8Array(256);
+(function () {
+  var x = 1;
+  for (var i = 0; i < 255; i++) {
+    GF_EXP[i] = x;
+    GF_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (var j = 255; j < 512; j++) GF_EXP[j] = GF_EXP[j - 255];
+})();
+function gmul(a, b) {
+  if (a === 0 || b === 0) return 0;
+  return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+}
+function ginv(a) { return GF_EXP[255 - GF_LOG[a]]; }
+
+// 多项式按「最高次在前」存放
+function polyMulH(a, b) {
+  var r = new Array(a.length + b.length - 1);
+  for (var i = 0; i < r.length; i++) r[i] = 0;
+  for (var i2 = 0; i2 < a.length; i2++) {
+    if (!a[i2]) continue;
+    for (var j = 0; j < b.length; j++) r[i2 + j] ^= gmul(a[i2], b[j]);
+  }
+  return r;
+}
+function rsGenPoly(n) {
+  var g = [1];
+  for (var i = 0; i < n; i++) g = polyMulH(g, [1, GF_EXP[i]]);
+  return g;
+}
+function rsEncode(data, ecLen) {
+  var g = rsGenPoly(ecLen);
+  var buf = data.concat(new Array(ecLen));
+  for (var i = 0; i < buf.length; i++) if (buf[i] === undefined) buf[i] = 0;
+  for (var k = 0; k < data.length; k++) {
+    var coef = buf[k];
+    if (coef === 0) continue;
+    for (var j = 0; j < g.length; j++) buf[k + j] ^= gmul(g[j], coef);
+  }
+  return buf.slice(data.length);
+}
+
+// 多项式求值，p 为「最高次在前」
+function polyEvalH(p, x) {
+  var y = 0;
+  for (var i = 0; i < p.length; i++) y = gmul(y, x) ^ p[i];
+  return y;
+}
+
+/**
+ * RS 纠错。codeword = 数据码字 + 校验码字；ecLen = 校验码字数。
+ * 返回纠正后的数组，无法纠正时返回 null。
+ * 定位错误位置用 Berlekamp-Massey，求错误幅值用范德蒙德方程组直接解，
+ * 避免 Forney 公式在本项目约定下的符号歧义。
+ */
+function rsCorrect(cw, ecLen) {
+  var n = cw.length;
+  var synd = new Array(ecLen);
+  var anyErr = false;
+  for (var i = 0; i < ecLen; i++) {
+    var s = polyEvalH(cw, GF_EXP[i]);
+    synd[i] = s;
+    if (s !== 0) anyErr = true;
+  }
+  if (!anyErr) return cw.slice();
+
+  // Berlekamp-Massey，得到错误定位多项式 sigma（常数项在前）
+  var sigma = [1], prev = [1];
+  var L = 0, m = 1, b = 1;
+  for (var k = 0; k < ecLen; k++) {
+    var d = synd[k];
+    for (var i2 = 1; i2 <= L; i2++) {
+      if (i2 < sigma.length) d ^= gmul(sigma[i2], synd[k - i2]);
+    }
+    if (d === 0) { m++; continue; }
+    var coef = gmul(d, ginv(b));
+    var t = sigma.slice();
+    for (var i3 = 0; i3 < prev.length; i3++) {
+      var idx = i3 + m;
+      while (sigma.length <= idx) sigma.push(0);
+      sigma[idx] ^= gmul(coef, prev[i3]);
+    }
+    if (2 * L <= k) { L = k + 1 - L; prev = t; b = d; m = 1; }
+    else m++;
+  }
+  if (L === 0 || L * 2 > ecLen) return null;
+
+  // Chien 搜索：sigma 的根在 X^-1 处，X = alpha^(n-1-pos)
+  var pos = [], xs = [];
+  for (var p = 0; p < n; p++) {
+    var X = GF_EXP[(n - 1 - p) % 255];
+    var invX = ginv(X);
+    // 按常数项在前的顺序求值
+    var y = 0;
+    for (var q = sigma.length - 1; q >= 0; q--) y = gmul(y, invX) ^ sigma[q];
+    if (y === 0) { pos.push(p); xs.push(X); }
+  }
+  if (pos.length !== L) return null;
+
+  // 解范德蒙德方程组：S_k = sum e_j * X_j^k
+  var t2 = pos.length;
+  var mat = [];
+  for (var r = 0; r < t2; r++) {
+    var row = [];
+    for (var c = 0; c < t2; c++) {
+      var v = 1;
+      for (var e = 0; e < r; e++) v = gmul(v, xs[c]);
+      row.push(v);
+    }
+    row.push(synd[r]);
+    mat.push(row);
+  }
+  for (var col = 0; col < t2; col++) {
+    var piv = -1;
+    for (var rr = col; rr < t2; rr++) if (mat[rr][col] !== 0) { piv = rr; break; }
+    if (piv < 0) return null;
+    var tmp = mat[col]; mat[col] = mat[piv]; mat[piv] = tmp;
+    var inv = ginv(mat[col][col]);
+    for (var cc = col; cc <= t2; cc++) mat[col][cc] = gmul(mat[col][cc], inv);
+    for (var r2 = 0; r2 < t2; r2++) {
+      if (r2 === col || mat[r2][col] === 0) continue;
+      var f = mat[r2][col];
+      for (var c2 = col; c2 <= t2; c2++) mat[r2][c2] ^= gmul(f, mat[col][c2]);
+    }
+  }
+  var mags = mat.map(function (row) { return row[t2]; });
+
+  var out = cw.slice();
+  for (var z = 0; z < t2; z++) out[pos[z]] ^= mags[z];
+
+  for (var i4 = 0; i4 < ecLen; i4++) {
+    if (polyEvalH(out, GF_EXP[i4]) !== 0) return null;
+  }
+  return out;
+}
+
+/* ============================ 容量表 ============================ */
+// 每个版本 4 组，顺序 L / M / Q / H
+// 每组写法：[块数, 块总码字, 块数据码字, (第二组同三项)]
+var RS_BLOCK_TABLE = [
+  [1,26,19],[1,26,16],[1,26,13],[1,26,9],
+  [1,44,34],[1,44,28],[1,44,22],[1,44,16],
+  [1,70,55],[1,70,44],[2,35,17],[2,35,13],
+  [1,100,80],[2,50,32],[2,50,24],[4,25,9],
+  [1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],
+  [2,86,68],[4,43,27],[4,43,19],[4,43,15],
+  [2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],
+  [2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],
+  [2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],
+  [2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],
+  [4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],
+  [2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],
+  [4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],
+  [3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],
+  [5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12],
+  [5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],
+  [1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],
+  [5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],
+  [3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],
+  [3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],
+  [4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],
+  [2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],
+  [4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],
+  [6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],
+  [8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],
+  [10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],
+  [8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],
+  [3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],
+  [7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],
+  [5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],
+  [13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],
+  [17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],
+  [17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],
+  [13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],
+  [12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],
+  [6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],
+  [17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],
+  [4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],
+  [20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],
+  [19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]
+];
+
+// 对齐图案中心坐标，索引即版本号
+var ALIGN_POS = [
+  [], [6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],
+  [6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],
+  [6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],
+  [6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],
+  [6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],
+  [6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],
+  [6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],
+  [6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]
+];
+
+var ECC_IDX = { L: 0, M: 1, Q: 2, H: 3 };
+var ECC_BITS = { L: 1, M: 0, Q: 3, H: 2 }; // 写入格式信息时的两位编码
+
+function blockInfo(version, ecc) {
+  var e = RS_BLOCK_TABLE[(version - 1) * 4 + ECC_IDX[ecc]];
+  var blocks = [], i = 0;
+  while (i < e.length) {
+    var cnt = e[i], total = e[i + 1], data = e[i + 2];
+    for (var k = 0; k < cnt; k++) blocks.push({ total: total, data: data });
+    i += 3;
+  }
+  return blocks;
+}
+function dataCapacity(version, ecc) {
+  var b = blockInfo(version, ecc), n = 0;
+  for (var i = 0; i < b.length; i++) n += b[i].data;
+  return n;
+}
+
+/* ============================ 编码：内容 → 数据码字 ============================ */
+var ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+
+function utf8Bytes(str) {
+  var out = [];
+  for (var i = 0; i < str.length; i++) {
+    var c = str.charCodeAt(i);
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) { out.push(0xc0 | (c >> 6), 0x80 | (c & 63)); }
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length) {
+      var c2 = str.charCodeAt(i + 1);
+      if (c2 >= 0xdc00 && c2 <= 0xdfff) {
+        var cp = 0x10000 + ((c - 0xd800) << 10) + (c2 - 0xdc00);
+        out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+        i++;
+      } else { out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+    } else { out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+  }
+  return out;
+}
+
+function pickMode(str) {
+  if (/^[0-9]+$/.test(str)) return 'numeric';
+  // 字母数字模式只能表示大写，含小写必须走字节模式，否则会丢失大小写
+  var ok = true;
+  for (var i = 0; i < str.length; i++) if (ALNUM.indexOf(str.charAt(i)) < 0) { ok = false; break; }
+  return ok ? 'alnum' : 'byte';
+}
+function charCountBits(mode, version) {
+  var g = version <= 9 ? 0 : (version <= 26 ? 1 : 2);
+  if (mode === 'numeric') return [10, 12, 14][g];
+  if (mode === 'alnum') return [9, 11, 13][g];
+  return [8, 16, 16][g];
+}
+
+function BitBuf() { this.bits = []; }
+BitBuf.prototype.put = function (val, len) {
+  for (var i = len - 1; i >= 0; i--) this.bits.push((val >>> i) & 1);
+};
+BitBuf.prototype.len = function () { return this.bits.length; };
+
+function encodeData(str, version, ecc) {
+  var mode = pickMode(str);
+  var bb = new BitBuf();
+  if (mode === 'numeric') {
+    bb.put(1, 4);
+    bb.put(str.length, charCountBits('numeric', version));
+    for (var i = 0; i + 2 < str.length; i += 3) bb.put(+str.substr(i, 3), 10);
+    var rem = str.length % 3;
+    if (rem === 1) bb.put(+str.substr(str.length - 1), 4);
+    else if (rem === 2) bb.put(+str.substr(str.length - 2), 7);
+  } else if (mode === 'alnum') {
+    bb.put(2, 4);
+    bb.put(str.length, charCountBits('alnum', version));
+    var j = 0;
+    for (; j + 1 < str.length; j += 2) bb.put(ALNUM.indexOf(str.charAt(j)) * 45 + ALNUM.indexOf(str.charAt(j + 1)), 11);
+    if (j < str.length) bb.put(ALNUM.indexOf(str.charAt(j)), 6);
+  } else {
+    var bytes = utf8Bytes(str);
+    bb.put(4, 4);
+    bb.put(bytes.length, charCountBits('byte', version));
+    for (var k = 0; k < bytes.length; k++) bb.put(bytes[k], 8);
+  }
+  return bb;
+}
+
+function buildCodewords(str, version, ecc) {
+  var cap = dataCapacity(version, ecc) * 8;
+  var bb = encodeData(str, version, ecc);
+  if (bb.len() > cap) return null;
+  bb.put(0, Math.min(4, cap - bb.len()));
+  while (bb.len() % 8 !== 0) bb.bits.push(0);
+  var bytes = [];
+  for (var i = 0; i < bb.bits.length; i += 8) {
+    var v = 0;
+    for (var j = 0; j < 8; j++) v = (v << 1) | bb.bits[i + j];
+    bytes.push(v);
+  }
+  var pad = [0xEC, 0x11], pi = 0;
+  while (bytes.length < cap / 8) bytes.push(pad[pi++ % 2]);
+  return bytes;
+}
+
+/* ============================ 编码：矩阵构建 ============================ */
+function maskFn(id, i, j) {
+  switch (id) {
+    case 0: return (i + j) % 2 === 0;
+    case 1: return i % 2 === 0;
+    case 2: return j % 3 === 0;
+    case 3: return (i + j) % 3 === 0;
+    case 4: return (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0;
+    case 5: return ((i * j) % 2 + (i * j) % 3) === 0;
+    case 6: return (((i * j) % 2 + (i * j) % 3) % 2) === 0;
+    default: return (((i + j) % 2 + (i * j) % 3) % 2) === 0;
+  }
+}
+function bitLen(n) { var c = 0; while (n) { c++; n >>>= 1; } return c; }
+function formatCode(ecc, mask) {
+  var data = (ECC_BITS[ecc] << 3) | mask;
+  var v = data << 10;
+  while (bitLen(v) - bitLen(0x537) >= 0) v ^= 0x537 << (bitLen(v) - bitLen(0x537));
+  return ((data << 10) | v) ^ 0x5412;
+}
+function versionCode(v) {
+  var x = v << 12;
+  while (bitLen(x) - bitLen(0x1f25) >= 0) x ^= 0x1f25 << (bitLen(x) - bitLen(0x1f25));
+  return (v << 12) | x;
+}
+
+/**
+ * 只铺功能图案（定位 / 定时 / 对齐 / 格式预留 / 版本信息），
+ * 数据区留 -1。解码端据此判断哪些模块是数据位。
+ */
+function placeFunctions(version) {
+  var size = version * 4 + 17;
+  var mod = new Int8Array(size * size);
+  var fn = new Uint8Array(size * size);
+  for (var i = 0; i < mod.length; i++) mod[i] = -1;
+
+  function set(r, c, v) { mod[r * size + c] = v; fn[r * size + c] = 1; }
+
+  // 定位图案 + 分隔符
+  var finder = [
+    [0, 0], [0, size - 7], [size - 7, 0]
+  ];
+  for (var f = 0; f < 3; f++) {
+    var r0 = finder[f][0], c0 = finder[f][1];
+    for (var dr = -1; dr <= 7; dr++) {
+      for (var dc = -1; dc <= 7; dc++) {
+        var rr = r0 + dr, cc = c0 + dc;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        var inRing = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6);
+        var v = 0;
+        if (inRing) {
+          var onEdge = (dr === 0 || dr === 6 || dc === 0 || dc === 6);
+          var inCore = (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4);
+          v = (onEdge || inCore) ? 1 : 0;
+        }
+        set(rr, cc, v);
+      }
+    }
+  }
+  // 定时图案
+  for (var t = 8; t < size - 8; t++) {
+    var bit = (t % 2 === 0) ? 1 : 0;
+    if (mod[6 * size + t] < 0) set(6, t, bit);
+    if (mod[t * size + 6] < 0) set(t, 6, bit);
+  }
+  // 对齐图案（ALIGN_POS 以 0 对应版本 1，版本 1 无对齐图案）
+  var ap = ALIGN_POS[version - 1] || [];
+  for (var a = 0; a < ap.length; a++) {
+    for (var b2 = 0; b2 < ap.length; b2++) {
+      var ar = ap[a], ac = ap[b2];
+      if ((ar <= 8 && ac <= 8) || (ar <= 8 && ac >= size - 9) || (ar >= size - 9 && ac <= 8)) continue;
+      for (var er = -2; er <= 2; er++) {
+        for (var ec = -2; ec <= 2; ec++) {
+          var vv = (Math.abs(er) === 2 || Math.abs(ec) === 2 || (er === 0 && ec === 0)) ? 1 : 0;
+          set(ar + er, ac + ec, vv);
+        }
+      }
+    }
+  }
+  // 格式信息预留
+  for (var i2 = 0; i2 < 9; i2++) {
+    if (mod[8 * size + i2] < 0) set(8, i2, 0);
+    if (mod[i2 * size + 8] < 0) set(i2, 8, 0);
+  }
+  for (var i3 = 0; i3 < 8; i3++) {
+    if (mod[8 * size + (size - 1 - i3)] < 0) set(8, size - 1 - i3, 0);
+    if (mod[(size - 1 - i3) * size + 8] < 0) set(size - 1 - i3, 8, 0);
+  }
+  // 固定暗模块
+  set(4 * version + 9, 8, 1);
+  // 版本信息
+  if (version >= 7) {
+    var vc = versionCode(version);
+    for (var i4 = 0; i4 < 18; i4++) {
+      var vb = (vc >> i4) & 1;
+      set(Math.floor(i4 / 3), i4 % 3 + size - 11, vb);
+      set(i4 % 3 + size - 11, Math.floor(i4 / 3), vb);
+    }
+  }
+
+  return { size: size, mod: mod, fn: fn };
+}
+
+function makeMatrix(version, ecc, codewords, mask) {
+  var base = placeFunctions(version);
+  var size = base.size;
+  var mod = base.mod;
+  var fn = base.fn;
+
+  function set(r, c, v) { mod[r * size + c] = v; fn[r * size + c] = 1; }
+
+  // 数据位按 Z 字形填充
+  var bits = [];
+  for (var w = 0; w < codewords.length; w++) {
+    for (var bi = 7; bi >= 0; bi--) bits.push((codewords[w] >> bi) & 1);
+  }
+  var idx = 0, dir = -1, col = size - 1;
+  while (col > 0) {
+    if (col === 6) col--;
+    for (var row = 0; row < size; row++) {
+      var r2 = dir === 1 ? row : size - 1 - row;
+      for (var k2 = 0; k2 < 2; k2++) {
+        var c2 = col - k2;
+        if (c2 < 0) continue;
+        if (fn[r2 * size + c2]) continue;
+        var bv = idx < bits.length ? bits[idx] : 0;
+        idx++;
+        mod[r2 * size + c2] = bv;
+      }
+    }
+    dir = -dir;
+    col -= 2;
+  }
+
+  // 应用掩码
+  for (var r3 = 0; r3 < size; r3++) {
+    for (var c3 = 0; c3 < size; c3++) {
+      if (fn[r3 * size + c3]) continue;
+      if (maskFn(mask, r3, c3)) mod[r3 * size + c3] ^= 1;
+    }
+  }
+
+  // 写入格式信息（与规范布局一致：竖条在 col 8，横条在 row 8）
+  var fmt = formatCode(ecc, mask);
+  function fbit(i) { return (fmt >> i) & 1; }
+  for (var i5 = 0; i5 <= 5; i5++) set(i5, 8, fbit(i5));
+  set(7, 8, fbit(6));
+  set(8, 8, fbit(7));
+  for (var i6 = 8; i6 <= 14; i6++) set(size - 15 + i6, 8, fbit(i6));
+  for (var i7 = 0; i7 <= 7; i7++) set(8, size - 1 - i7, fbit(i7));
+  set(8, 7, fbit(8));
+  for (var i8 = 9; i8 <= 14; i8++) set(8, 14 - i8, fbit(i8));
+  set(4 * version + 9, 8, 1);
+
+  return { size: size, mod: mod };
+}
+
+function penalty(mod, size) {
+  var score = 0, r, c, i;
+  // 规则 1：行/列连续同色 >= 5
+  for (r = 0; r < size; r++) {
+    var run = 1;
+    for (c = 1; c < size; c++) {
+      if (mod[r * size + c] === mod[r * size + c - 1]) run++;
+      else { if (run >= 5) score += 3 + (run - 5); run = 1; }
+    }
+    if (run >= 5) score += 3 + (run - 5);
+  }
+  for (c = 0; c < size; c++) {
+    var run2 = 1;
+    for (r = 1; r < size; r++) {
+      if (mod[r * size + c] === mod[(r - 1) * size + c]) run2++;
+      else { if (run2 >= 5) score += 3 + (run2 - 5); run2 = 1; }
+    }
+    if (run2 >= 5) score += 3 + (run2 - 5);
+  }
+  // 规则 2：2x2 同色块
+  for (r = 0; r < size - 1; r++) {
+    for (c = 0; c < size - 1; c++) {
+      var v = mod[r * size + c];
+      if (v === mod[r * size + c + 1] && v === mod[(r + 1) * size + c] && v === mod[(r + 1) * size + c + 1]) score += 3;
+    }
+  }
+  // 规则 3：类似定位图案的 1:1:3:1:1 序列
+  var pat1 = [1,0,1,1,1,0,1,0,0,0,0];
+  var pat2 = [0,0,0,0,1,0,1,1,1,0,1];
+  function matchAt(get, start) {
+    for (var k = 0; k < 11; k++) if (get(start + k) !== pat1[k]) return false;
+    return true;
+  }
+  function matchAt2(get, start) {
+    for (var k = 0; k < 11; k++) if (get(start + k) !== pat2[k]) return false;
+    return true;
+  }
+  for (r = 0; r < size; r++) {
+    for (c = 0; c + 11 <= size; c++) {
+      var gr = (function (rr) { return function (x) { return mod[rr * size + x]; }; })(r);
+      if (matchAt(gr, c) || matchAt2(gr, c)) score += 40;
+    }
+  }
+  for (c = 0; c < size; c++) {
+    for (r = 0; r + 11 <= size; r++) {
+      var gc = (function (cc) { return function (x) { return mod[x * size + cc]; }; })(c);
+      if (matchAt(gc, r) || matchAt2(gc, r)) score += 40;
+    }
+  }
+  // 规则 4：暗色比例偏离 50%
+  var dark = 0;
+  for (i = 0; i < mod.length; i++) if (mod[i] === 1) dark++;
+  var pct = dark * 100 / mod.length;
+  score += Math.floor(Math.abs(pct - 50) / 5) * 10;
+  return score;
+}
+
+/** 编码入口：返回 {size, mod, version, mask, mode} */
+function qrEncode(text, ecc) {
+  var best = null;
+  for (var v = 1; v <= 40; v++) {
+    var cw = buildCodewords(text, v, ecc);
+    if (!cw) continue;
+    best = { version: v, cw: cw };
+    break;
+  }
+  if (!best) throw new Error('内容过长，超出二维码最大容量（版本 40 / ' + ecc + ' 级）');
+
+  var blocks = blockInfo(best.version, ecc);
+  var ecLen = blocks[0].total - blocks[0].data;
+  var offset = 0;
+  var dataBlocks = [], ecBlocks = [];
+  for (var i = 0; i < blocks.length; i++) {
+    var d = best.cw.slice(offset, offset + blocks[i].data);
+    offset += blocks[i].data;
+    dataBlocks.push(d);
+    ecBlocks.push(rsEncode(d, ecLen));
+  }
+  // 交织
+  var inter = [];
+  var maxData = 0, maxEc = 0;
+  for (var a = 0; a < blocks.length; a++) {
+    if (dataBlocks[a].length > maxData) maxData = dataBlocks[a].length;
+    if (ecBlocks[a].length > maxEc) maxEc = ecBlocks[a].length;
+  }
+  for (var k = 0; k < maxData; k++) {
+    for (var b = 0; b < blocks.length; b++) {
+      if (k < dataBlocks[b].length) inter.push(dataBlocks[b][k]);
+    }
+  }
+  for (var m = 0; m < maxEc; m++) {
+    for (var b2 = 0; b2 < blocks.length; b2++) {
+      if (m < ecBlocks[b2].length) inter.push(ecBlocks[b2][m]);
+    }
+  }
+
+  // 选最优掩码
+  var bestM = null, bestScore = Infinity;
+  for (var mk = 0; mk < 8; mk++) {
+    var mat = makeMatrix(best.version, ecc, inter, mk);
+    var sc = penalty(mat.mod, mat.size);
+    if (sc < bestScore) { bestScore = sc; bestM = mat; bestM.mask = mk; }
+  }
+  return {
+    size: bestM.size, mod: bestM.mod, version: best.version,
+    mask: bestM.mask, mode: pickMode(text), ecc: ecc
+  };
+}
+
+/* ============================ 渲染：矩阵 → 画布 / SVG ============================ */
+function qrToCanvas(qr, px, margin, fgColor, bgColor, dotStyle) {
+  var total = qr.size + margin * 2;
+  var scale = Math.max(1, Math.floor(px / total));
+  var dim = total * scale;
+  var cv = document.createElement('canvas');
+  cv.width = dim; cv.height = dim;
+  var ctx = cv.getContext('2d');
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, dim, dim);
+  ctx.fillStyle = fgColor;
+  for (var r = 0; r < qr.size; r++) {
+    for (var c = 0; c < qr.size; c++) {
+      if (qr.mod[r * qr.size + c] !== 1) continue;
+      var x = (c + margin) * scale, y = (r + margin) * scale;
+      if (dotStyle === 'dot') {
+        ctx.beginPath();
+        ctx.arc(x + scale / 2, y + scale / 2, scale * 0.46, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(x, y, scale, scale);
+      }
+    }
+  }
+  return cv;
+}
+function qrToSvg(qr, margin, fgColor, bgColor, dotStyle) {
+  var total = qr.size + margin * 2;
+  var parts = [];
+  parts.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total +
+    '" shape-rendering="crispEdges">');
+  parts.push('<rect width="' + total + '" height="' + total + '" fill="' + bgColor + '"/>');
+  var d = [];
+  for (var r = 0; r < qr.size; r++) {
+    for (var c = 0; c < qr.size; c++) {
+      if (qr.mod[r * qr.size + c] !== 1) continue;
+      var x = c + margin, y = r + margin;
+      if (dotStyle === 'dot') {
+        d.push('M' + (x + 0.5) + ' ' + y + 'a.5.5 0 1 0 0 1a.5.5 0 1 0 0-1');
+      } else {
+        d.push('M' + x + ' ' + y + 'h1v1h-1z');
+      }
+    }
+  }
+  parts.push('<path d="' + d.join('') + '" fill="' + fgColor + '"/>');
+  parts.push('</svg>');
+  return parts.join('');
+}
+
+/* ============================ 条形码：编码 ============================ */
+/* CODE128 图案表：值 0–106，每项 6 位（STOP 为 7 位），依次为「条、空、条、空…」的宽度 */
+var C128 = ['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
+'221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
+'221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
+'212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
+'231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
+'231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
+'314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
+'112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
+'111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
+'214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
+'114131','311141','411131','211412','211214','211232','2331112'];
+
+/* 宽度数字串 → 0/1 位串，从「条」开始交替 */
+function widthsToBits(s) {
+  var out = [], on = 1;
+  for (var i = 0; i < s.length; i++) {
+    var n = +s[i];
+    for (var k = 0; k < n; k++) out.push(on);
+    on = on ? 0 : 1;
+  }
+  return out;
+}
+
+function code128(text) {
+  var n = text.length, codes = [], mode = null, i = 0;
+  function runLen(k) {
+    var j = k;
+    while (j < n && text[j] >= '0' && text[j] <= '9') j++;
+    return j - k;
+  }
+  while (i < n) {
+    var run = runLen(i);
+    var useC = mode === 'C' ? run >= 2 : (run >= 4 || (i === 0 && run === n && run >= 2 && run % 2 === 0));
+    if (useC && mode !== 'C') { codes.push(mode ? 99 : 105); mode = 'C'; }
+    else if (!useC && mode !== 'B') { codes.push(mode ? 100 : 104); mode = 'B'; }
+    if (mode === 'C') {
+      var take = run - (run % 2);
+      if (take < 2) { codes.push(100); mode = 'B'; continue; }
+      for (var k = 0; k < take; k += 2) codes.push(+text.substr(i + k, 2));
+      i += take;
+    } else {
+      var ch = text.charCodeAt(i);
+      if (ch < 32 || ch > 126) throw new Error('CODE128 仅支持 ASCII 32–126，第 ' + (i + 1) + ' 个字符超出范围');
+      codes.push(ch - 32);
+      i++;
+    }
+  }
+  var sum = codes[0];
+  for (var m = 1; m < codes.length; m++) sum += codes[m] * m;
+  codes.push(sum % 103);
+  codes.push(106);
+  var bits = [];
+  for (var q = 0; q < codes.length; q++) bits = bits.concat(widthsToBits(C128[codes[q]]));
+  return { bits: bits, text: text, type: 'CODE128' };
+}
+
+var EAN_L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+var EAN_G = ['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
+var EAN_R = ['1110010','1100110','1101100','1000010','1011100','1001110','1010000','1000100','1001000','1110100'];
+var EAN_PAR = ['000000','001011','001101','001110','010011','011001','011100','010101','010110','011010'];
+
+function eanCheck(digits) {
+  var sum = 0;
+  for (var i = 0; i < digits.length; i++) {
+    sum += (+digits[i]) * (((digits.length - i) % 2 === 1) ? 3 : 1);
+  }
+  return (10 - sum % 10) % 10;
+}
+
+function ean(text, len) {
+  var name = len === 13 ? 'EAN-13' : (len === 8 ? 'EAN-8' : 'UPC-A');
+  if (!/^[0-9]+$/.test(text)) throw new Error(name + ' 只接受数字');
+  var d = text;
+  if (d.length === len - 1) {
+    d += String(eanCheck(d));
+  } else if (d.length === len) {
+    if (+d[len - 1] !== eanCheck(d.slice(0, len - 1))) {
+      throw new Error(name + ' 校验位错误：末位应为 ' + eanCheck(d.slice(0, len - 1)));
+    }
+  } else {
+    throw new Error(name + ' 需要 ' + (len - 1) + ' 位数字（自动补校验位）或 ' + len + ' 位完整码，当前 ' + d.length + ' 位');
+  }
+  var s = '101', i;
+  if (len === 13) {
+    var p = EAN_PAR[+d[0]];
+    for (i = 1; i <= 6; i++) s += (p[i - 1] === '0' ? EAN_L : EAN_G)[+d[i]];
+    s += '01010';
+    for (i = 7; i < 13; i++) s += EAN_R[+d[i]];
+  } else if (len === 8) {
+    for (i = 0; i < 4; i++) s += EAN_L[+d[i]];
+    s += '01010';
+    for (i = 4; i < 8; i++) s += EAN_R[+d[i]];
+  } else {
+    for (i = 0; i < 6; i++) s += EAN_L[+d[i]];
+    s += '01010';
+    for (i = 6; i < 12; i++) s += EAN_R[+d[i]];
+  }
+  s += '101';
+  var bits = [];
+  for (i = 0; i < s.length; i++) bits.push(+s[i]);
+  return { bits: bits, text: d, type: name };
+}
+
+var C39 = {
+  '0':'nnnwwnwnn','1':'wnnwnnnnw','2':'nnwwnnnnw','3':'wnwwnnnnn','4':'nnnwwnnnw',
+  '5':'wnnwwnnnn','6':'nnwwwnnnn','7':'nnnwnnwnw','8':'wnnwnnwnn','9':'nnwwnnwnn',
+  'A':'wnnnnwnnw','B':'nnwnnwnnw','C':'wnwnnwnnn','D':'nnnnwwnnw','E':'wnnnwwnnn',
+  'F':'nnwnwwnnn','G':'nnnnnwwnw','H':'wnnnnwwnn','I':'nnwnnwwnn','J':'nnnnwwwnn',
+  'K':'wnnnnnnww','L':'nnwnnnnww','M':'wnwnnnnwn','N':'nnnnwnnww','O':'wnnnwnnwn',
+  'P':'nnwnwnnwn','Q':'nnnnnnwww','R':'wnnnnnwwn','S':'nnwnnnwwn','T':'nnnnwnwwn',
+  'U':'wwnnnnnnw','V':'nwwnnnnnw','W':'wwwnnnnnn','X':'nwnnwnnnw','Y':'wwnnwnnnn',
+  'Z':'nwwnwnnnn','-':'nwnnnnwnw','.':'wwnnnnwnn',' ':'nwwnnnwnn','$':'nwnwnwnnn',
+  '/':'nwnwnnnwn','+':'nwnnnwnwn','%':'nnnwnwnwn','*':'nwnnwnwnn'
+};
+
+function code39(text) {
+  var t = text.toUpperCase();
+  for (var i = 0; i < t.length; i++) {
+    if (!C39[t[i]]) throw new Error('CODE39 不支持字符「' + text[i] + '」');
+  }
+  var full = '*' + t + '*', bits = [];
+  for (var k = 0; k < full.length; k++) {
+    var pat = C39[full[k]], on = 1;
+    for (var e = 0; e < pat.length; e++) {
+      var n = pat[e] === 'w' ? 3 : 1;
+      for (var c = 0; c < n; c++) bits.push(on);
+      on = on ? 0 : 1;
+    }
+    bits.push(0); // 字符间窄空
+  }
+  return { bits: bits, text: text, type: 'CODE39' };
+}
+
+var ITF = ['nnwwn','wnnnw','nwnnw','wwnnn','nnwnw','wnwnn','nwwnn','nnnww','wnnwn','nwnwn'];
+
+function itf14(text) {
+  if (!/^[0-9]+$/.test(text)) throw new Error('ITF-14 只接受数字');
+  var d = text;
+  if (d.length === 13) d += String(eanCheck(d));
+  else if (d.length !== 14) throw new Error('ITF-14 需要 13 位数字（自动补校验位）或 14 位完整码，当前 ' + d.length + ' 位');
+  var bits = [];
+  function push(w, on) { for (var i = 0; i < w; i++) bits.push(on); }
+  push(1, 1); push(1, 0); push(1, 1); push(1, 0); // start: nnnn
+  for (var k = 0; k < d.length; k += 2) {
+    var a = ITF[+d[k]], b = ITF[+d[k + 1]];
+    for (var e = 0; e < 5; e++) {
+      push(a[e] === 'w' ? 3 : 1, 1);
+      push(b[e] === 'w' ? 3 : 1, 0);
+    }
+  }
+  push(3, 1); push(1, 0); push(1, 1); // stop: wnn
+  return { bits: bits, text: d, type: 'ITF-14' };
+}
+
+function barEncode(text, type) {
+  var t = String(text).trim();
+  if (!t) throw new Error('内容为空');
+  if (type === 'CODE128') return code128(t);
+  if (type === 'EAN13') return ean(t, 13);
+  if (type === 'EAN8') return ean(t, 8);
+  if (type === 'UPCA') return ean(t, 12);
+  if (type === 'CODE39') return code39(t);
+  if (type === 'ITF14') return itf14(t);
+  throw new Error('未知码制');
+}
+
+/* ============================ 条形码：渲染 ============================ */
+function barLayout(bar, modW, barH, quiet, showText) {
+  var fontPx = Math.max(11, Math.min(30, Math.round(barH * 0.22)));
+  var labelH = showText ? Math.round(fontPx * 1.7) : 0;
+  return {
+    w: (bar.bits.length + quiet * 2) * modW,
+    h: barH + labelH,
+    barH: barH, labelH: labelH, fontPx: fontPx, modW: modW, quiet: quiet
+  };
+}
+
+function barToCanvas(bar, modW, barH, quiet, fg, bg, showText) {
+  var L = barLayout(bar, modW, barH, quiet, showText);
+  var cv = document.createElement('canvas');
+  cv.width = L.w; cv.height = L.h;
+  var ctx = cv.getContext('2d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, L.w, L.h);
+  ctx.fillStyle = fg;
+  for (var i = 0; i < bar.bits.length; i++) {
+    if (bar.bits[i]) ctx.fillRect((quiet + i) * modW, 0, modW, barH);
+  }
+  if (showText) {
+    ctx.font = '600 ' + L.fontPx + 'px Consolas,Monaco,monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = fg;
+    ctx.fillText(bar.text, L.w / 2, barH + L.labelH / 2, L.w - 8);
+  }
+  return cv;
+}
+
+function barToSvg(bar, modW, barH, quiet, fg, bg, showText) {
+  var L = barLayout(bar, modW, barH, quiet, showText);
+  var parts = [];
+  parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + L.w + '" height="' + L.h +
+    '" viewBox="0 0 ' + L.w + ' ' + L.h + '" shape-rendering="crispEdges">');
+  parts.push('<rect width="' + L.w + '" height="' + L.h + '" fill="' + bg + '"/>');
+  var d = [];
+  for (var i = 0; i < bar.bits.length; i++) {
+    if (!bar.bits[i]) continue;
+    d.push('M' + ((quiet + i) * modW) + ' 0h' + modW + 'v' + barH + 'h-' + modW + 'z');
+  }
+  parts.push('<path d="' + d.join('') + '" fill="' + fg + '"/>');
+  if (showText) {
+    parts.push('<text x="' + (L.w / 2) + '" y="' + (barH + L.labelH / 2) + '" fill="' + fg +
+      '" font-family="Consolas,Monaco,monospace" font-size="' + L.fontPx +
+      '" font-weight="600" text-anchor="middle" dominant-baseline="middle">' + esc(bar.text) + '</text>');
+  }
+  parts.push('</svg>');
+  return parts.join('');
+}
+
+/* ============================ ZIP（store 方式） ============================ */
+var CRC_TABLE = (function () {
+  var t = new Uint32Array(256);
+  for (var n = 0; n < 256; n++) {
+    var c = n;
+    for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(u8) {
+  var c = 0xFFFFFFFF;
+  for (var i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function buildZip(entries) {
+  var enc = new TextEncoder();
+  var chunks = [], central = [], offset = 0;
+  for (var i = 0; i < entries.length; i++) {
+    var name = enc.encode(entries[i].name);
+    var data = entries[i].bytes;
+    var crc = crc32(data);
+    var lh = new Uint8Array(30 + name.length);
+    var dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true);
+    dv.setUint16(6, 0x0800, true);
+    dv.setUint16(8, 0, true);
+    dv.setUint16(10, 0, true);
+    dv.setUint16(12, 0, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, data.length, true);
+    dv.setUint32(22, data.length, true);
+    dv.setUint16(26, name.length, true);
+    dv.setUint16(28, 0, true);
+    lh.set(name, 30);
+    chunks.push(lh, data);
+
+    var ch = new Uint8Array(46 + name.length);
+    var dv2 = new DataView(ch.buffer);
+    dv2.setUint32(0, 0x02014b50, true);
+    dv2.setUint16(4, 20, true);
+    dv2.setUint16(6, 20, true);
+    dv2.setUint16(8, 0x0800, true);
+    dv2.setUint16(10, 0, true);
+    dv2.setUint16(12, 0, true);
+    dv2.setUint16(14, 0, true);
+    dv2.setUint32(16, crc, true);
+    dv2.setUint32(20, data.length, true);
+    dv2.setUint32(24, data.length, true);
+    dv2.setUint16(28, name.length, true);
+    dv2.setUint16(30, 0, true);
+    dv2.setUint16(32, 0, true);
+    dv2.setUint16(34, 0, true);
+    dv2.setUint16(36, 0, true);
+    dv2.setUint32(38, 0, true);
+    dv2.setUint32(42, offset, true);
+    ch.set(name, 46);
+    central.push(ch);
+
+    offset += lh.length + data.length;
+  }
+  var cdSize = 0;
+  for (var j = 0; j < central.length; j++) cdSize += central[j].length;
+  var end = new Uint8Array(22);
+  var dv3 = new DataView(end.buffer);
+  dv3.setUint32(0, 0x06054b50, true);
+  dv3.setUint16(8, entries.length, true);
+  dv3.setUint16(10, entries.length, true);
+  dv3.setUint32(12, cdSize, true);
+  dv3.setUint32(16, offset, true);
+
+  var all = chunks.concat(central, [end]);
+  var total = 0;
+  for (var k = 0; k < all.length; k++) total += all[k].length;
+  var out = new Uint8Array(total);
+  var p = 0;
+  for (var m = 0; m < all.length; m++) { out.set(all[m], p); p += all[m].length; }
+  return new Blob([out], { type: 'application/zip' });
+}
+
+/* ============================ 解码：灰度与二值化 ============================ */
+function grayOf(imageData, w, h) {
+  var d = imageData.data, g = new Uint8Array(w * h);
+  for (var i = 0, j = 0; i < d.length; i += 4, j++) {
+    g[j] = (d[i] * 77 + d[i + 1] * 151 + d[i + 2] * 28) >> 8;
+  }
+  return g;
+}
+
+function otsuThreshold(gray) {
+  var hist = new Int32Array(256), i, total = gray.length;
+  for (i = 0; i < total; i++) hist[gray[i]]++;
+  var sum = 0;
+  for (i = 0; i < 256; i++) sum += i * hist[i];
+  var sumB = 0, wB = 0, best = 0, bestVar = -1;
+  for (var t = 0; t < 256; t++) {
+    wB += hist[t];
+    if (!wB) continue;
+    var wF = total - wB;
+    if (!wF) break;
+    sumB += t * hist[t];
+    var mB = sumB / wB, mF = (sum - sumB) / wF;
+    var v = wB * wF * (mB - mF) * (mB - mF);
+    if (v > bestVar) { bestVar = v; best = t; }
+  }
+  // 双峰极值（如纯黑白）时 best 会贴到峰值上，取两峰中点更稳
+  var hi = best + 1;
+  while (hi < 256 && !hist[hi]) hi++;
+  if (hi < 256) return Math.floor((best + hi) / 2);
+  var lo = best - 1;
+  while (lo >= 0 && !hist[lo]) lo--;
+  if (lo >= 0) return Math.floor((lo + best) / 2);
+  return best;
+}
+
+function binarize(gray, w, h, invert) {
+  var bs = 8;
+  var global = otsuThreshold(gray);
+  var bw = Math.ceil(w / bs), bh = Math.ceil(h / bs);
+  var thr = new Float32Array(bw * bh);
+  var bx, by, x, y;
+  for (by = 0; by < bh; by++) {
+    for (bx = 0; bx < bw; bx++) {
+      var x0 = bx * bs, y0 = by * bs;
+      var x1 = Math.min(x0 + bs, w), y1 = Math.min(y0 + bs, h);
+      var sum = 0, cnt = 0, mn = 255, mx = 0;
+      for (y = y0; y < y1; y++) {
+        for (x = x0; x < x1; x++) {
+          var v = gray[y * w + x];
+          sum += v; cnt++;
+          if (v < mn) mn = v;
+          if (v > mx) mx = v;
+        }
+      }
+      var avg = cnt ? sum / cnt : 128;
+      // 低对比块（纯黑/纯白区域）局部均值会退化，改用全局阈值
+      thr[by * bw + bx] = (mx - mn <= 24) ? global : avg;
+    }
+  }
+  var sm = new Float32Array(bw * bh);
+  for (by = 0; by < bh; by++) {
+    for (bx = 0; bx < bw; bx++) {
+      var s = 0, n = 0;
+      for (var dy = -2; dy <= 2; dy++) {
+        var yy = by + dy;
+        if (yy < 0 || yy >= bh) continue;
+        for (var dx = -2; dx <= 2; dx++) {
+          var xx = bx + dx;
+          if (xx < 0 || xx >= bw) continue;
+          s += thr[yy * bw + xx]; n++;
+        }
+      }
+      sm[by * bw + bx] = s / n;
+    }
+  }
+  var bin = new Uint8Array(w * h);
+  for (y = 0; y < h; y++) {
+    var ty = Math.floor(y / bs) * bw;
+    for (x = 0; x < w; x++) {
+      var dark = gray[y * w + x] < sm[ty + Math.floor(x / bs)] ? 1 : 0;
+      bin[y * w + x] = invert ? (1 - dark) : dark;
+    }
+  }
+  return bin;
+}
+
+/* ============================ 解码：定位图案 ============================ */
+function fpRatio(sc) {
+  var total = sc[0] + sc[1] + sc[2] + sc[3] + sc[4];
+  if (total < 7) return false;
+  var m = total / 7, mv = m / 2;
+  return Math.abs(m - sc[0]) < mv && Math.abs(m - sc[1]) < mv &&
+    Math.abs(3 * m - sc[2]) < 3 * mv && Math.abs(m - sc[3]) < mv &&
+    Math.abs(m - sc[4]) < mv;
+}
+function fpCenter(sc, end) { return end - sc[4] - sc[3] - sc[2] / 2; }
+
+function checkVert(bin, w, h, cx, cy) {
+  var sc = [0, 0, 0, 0, 0], y = cy;
+  if (!bin[y * w + cx]) return null;
+  while (y >= 0 && bin[y * w + cx]) { sc[2]++; y--; }
+  if (y < 0) return null;
+  while (y >= 0 && !bin[y * w + cx] && sc[1] <= sc[2]) { sc[1]++; y--; }
+  if (y < 0 || sc[1] > sc[2]) return null;
+  while (y >= 0 && bin[y * w + cx] && sc[0] <= sc[2]) { sc[0]++; y--; }
+  if (sc[0] > sc[2]) return null;
+  y = cy + 1;
+  while (y < h && bin[y * w + cx]) { sc[2]++; y++; }
+  if (y >= h) return null;
+  while (y < h && !bin[y * w + cx] && sc[3] <= sc[2]) { sc[3]++; y++; }
+  if (y >= h || sc[3] > sc[2]) return null;
+  while (y < h && bin[y * w + cx] && sc[4] <= sc[2]) { sc[4]++; y++; }
+  if (sc[4] > sc[2]) return null;
+  if (!fpRatio(sc)) return null;
+  return { center: fpCenter(sc, y), count: sc[0] + sc[1] + sc[2] + sc[3] + sc[4] };
+}
+
+function checkHorz(bin, w, h, cx, cy) {
+  var sc = [0, 0, 0, 0, 0], x = cx;
+  if (!bin[cy * w + cx]) return null;
+  while (x >= 0 && bin[cy * w + x]) { sc[2]++; x--; }
+  if (x < 0) return null;
+  while (x >= 0 && !bin[cy * w + x] && sc[1] <= sc[2]) { sc[1]++; x--; }
+  if (x < 0 || sc[1] > sc[2]) return null;
+  while (x >= 0 && bin[cy * w + x] && sc[0] <= sc[2]) { sc[0]++; x--; }
+  if (sc[0] > sc[2]) return null;
+  x = cx + 1;
+  while (x < w && bin[cy * w + x]) { sc[2]++; x++; }
+  if (x >= w) return null;
+  while (x < w && !bin[cy * w + x] && sc[3] <= sc[2]) { sc[3]++; x++; }
+  if (x >= w || sc[3] > sc[2]) return null;
+  while (x < w && bin[cy * w + x] && sc[4] <= sc[2]) { sc[4]++; x++; }
+  if (sc[4] > sc[2]) return null;
+  if (!fpRatio(sc)) return null;
+  return { center: fpCenter(sc, x), count: sc[0] + sc[1] + sc[2] + sc[3] + sc[4] };
+}
+
+function findFinders(bin, w, h) {
+  var cands = [];
+  // 状态 0/2/4 为黑，1/3 为白；与 ZXing 的行扫描一致
+  for (var y = 0; y < h; y++) {
+    var sc = [0, 0, 0, 0, 0], st = 0, rowBase = y * w;
+    for (var x = 0; x < w; x++) {
+      if (bin[rowBase + x]) {
+        if (st & 1) { st++; sc[st]++; }
+        else sc[st]++;
+      } else {
+        if (st & 1) sc[st]++;
+        else if (st === 4) {
+          if (fpRatio(sc)) {
+            var cx = Math.round(fpCenter(sc, x));
+            var v = checkVert(bin, w, h, cx, y);
+            if (v) {
+              var hz = checkHorz(bin, w, h, cx, Math.round(v.center));
+              if (hz) {
+                cands.push({ x: hz.center, y: v.center, size: v.count / 7, hits: 1 });
+              }
+            }
+            sc = [sc[2], sc[3], sc[4], 1, 0];
+            st = 3;
+          } else {
+            sc = [sc[2], sc[3], sc[4], 1, 0];
+            st = 3;
+          }
+        } else { st++; sc[st]++; }
+      }
+    }
+    if (st === 4 && fpRatio(sc)) {
+      var cx2 = Math.round(fpCenter(sc, w));
+      var v2 = checkVert(bin, w, h, cx2, y);
+      if (v2) {
+        var hz2 = checkHorz(bin, w, h, cx2, Math.round(v2.center));
+        if (hz2) cands.push({ x: hz2.center, y: v2.center, size: v2.count / 7, hits: 1 });
+      }
+    }
+  }
+  // 合并邻近候选
+  var out = [];
+  for (var i = 0; i < cands.length; i++) {
+    var c = cands[i], hit = false;
+    for (var j = 0; j < out.length; j++) {
+      var o = out[j];
+      if (Math.abs(o.x - c.x) <= o.size * 1.5 && Math.abs(o.y - c.y) <= o.size * 1.5) {
+        var n = o.hits + 1;
+        o.x = (o.x * o.hits + c.x) / n;
+        o.y = (o.y * o.hits + c.y) / n;
+        o.size = (o.size * o.hits + c.size) / n;
+        o.hits = n;
+        hit = true; break;
+      }
+    }
+    if (!hit) out.push({ x: c.x, y: c.y, size: c.size, hits: 1 });
+  }
+  out.sort(function (a, b) { return b.hits - a.hits; });
+  return out;
+}
+
+function dist2(a, b) {
+  var dx = a.x - b.x, dy = a.y - b.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function order3(p) {
+  var d01 = dist2(p[0], p[1]), d02 = dist2(p[0], p[2]), d12 = dist2(p[1], p[2]);
+  var tl, a, b;
+  if (d12 >= d01 && d12 >= d02) { tl = p[0]; a = p[1]; b = p[2]; }
+  else if (d02 >= d01 && d02 >= d12) { tl = p[1]; a = p[0]; b = p[2]; }
+  else { tl = p[2]; a = p[0]; b = p[1]; }
+  var v1x = a.x - tl.x, v1y = a.y - tl.y;
+  var v2x = b.x - tl.x, v2y = b.y - tl.y;
+  var cr = v1x * v2y - v1y * v2x;
+  return cr > 0 ? { tl: tl, tr: a, bl: b } : { tl: tl, tr: b, bl: a };
+}
+
+/* ============================ 解码：单应变换与采样 ============================ */
+function solveH(src, dst) {
+  var A = [], b = [];
+  for (var i = 0; i < 4; i++) {
+    var x = src[i][0], y = src[i][1], u = dst[i][0], v = dst[i][1];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  for (var c = 0; c < 8; c++) {
+    var piv = c;
+    for (var r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+    if (Math.abs(A[piv][c]) < 1e-12) return null;
+    var t = A[c]; A[c] = A[piv]; A[piv] = t;
+    var tb = b[c]; b[c] = b[piv]; b[piv] = tb;
+    var dv = A[c][c];
+    for (var k = c; k < 8; k++) A[c][k] /= dv;
+    b[c] /= dv;
+    for (var r2 = 0; r2 < 8; r2++) {
+      if (r2 === c) continue;
+      var f = A[r2][c];
+      if (!f) continue;
+      for (var k2 = c; k2 < 8; k2++) A[r2][k2] -= f * A[c][k2];
+      b[r2] -= f * b[c];
+    }
+  }
+  return b;
+}
+function mapPt(h, x, y) {
+  var d = h[6] * x + h[7] * y + 1;
+  if (!d) d = 1e-9;
+  return [(h[0] * x + h[1] * y + h[2]) / d, (h[3] * x + h[4] * y + h[5]) / d];
+}
+
+function sampleAt(bin, w, h, px, py) {
+  var x0 = Math.round(px), y0 = Math.round(py), one = 0, tot = 0;
+  for (var dy = -1; dy <= 1; dy++) {
+    var y = y0 + dy;
+    if (y < 0 || y >= h) continue;
+    for (var dx = -1; dx <= 1; dx++) {
+      var x = x0 + dx;
+      if (x < 0 || x >= w) continue;
+      tot++;
+      if (bin[y * w + x]) one++;
+    }
+  }
+  return (tot && one * 2 >= tot) ? 1 : 0;
+}
+
+/* ============================ 解码：格式与版本信息 ============================ */
+function readFormat(mod, size) {
+  var b1 = 0, b2 = 0, i;
+  // 副本 1：竖条 col 8（bit0..7 自下而上）+ 横条 row 8
+  for (i = 0; i <= 5; i++) b1 |= (mod[i * size + 8] & 1) << i;
+  b1 |= (mod[7 * size + 8] & 1) << 6;
+  b1 |= (mod[8 * size + 8] & 1) << 7;
+  for (i = 8; i <= 14; i++) b1 |= (mod[(size - 15 + i) * size + 8] & 1) << i;
+  // 副本 2：横条 row 8（bit0..7 自右向左）+ 竖条 col 8
+  for (i = 0; i <= 7; i++) b2 |= (mod[8 * size + (size - 1 - i)] & 1) << i;
+  b2 |= (mod[8 * size + 7] & 1) << 8;
+  for (i = 9; i <= 14; i++) b2 |= (mod[8 * size + (14 - i)] & 1) << i;
+
+  var best = null, bestD = 99;
+  var names = ['L', 'M', 'Q', 'H'];
+  for (var e = 0; e < 4; e++) {
+    for (var m = 0; m < 8; m++) {
+      var code = formatCode(names[e], m);
+      var d1 = hamming15(b1, code), d2 = hamming15(b2, code);
+      var d = Math.min(d1, d2);
+      if (d < bestD) { bestD = d; best = { ecc: names[e], mask: m }; }
+      if (d1 === 0 || d2 === 0) { return { ecc: names[e], mask: m, dist: 0 }; }
+    }
+  }
+  if (bestD <= 3) return { ecc: best.ecc, mask: best.mask, dist: bestD };
+  return null;
+}
+function hamming15(a, b) {
+  var x = a ^ b, c = 0;
+  while (x) { c += x & 1; x >>= 1; }
+  return c;
+}
+function readVersionInfo(mod, size) {
+  var v1 = 0, v2 = 0, i;
+  for (i = 0; i < 18; i++) {
+    v1 |= (mod[Math.floor(i / 3) * size + (i % 3 + size - 11)] & 1) << i;
+    v2 |= (mod[(i % 3 + size - 11) * size + Math.floor(i / 3)] & 1) << i;
+  }
+  var best = 0, bestD = 99;
+  for (var v = 7; v <= 40; v++) {
+    var code = versionCode(v);
+    var d = Math.min(hamming15(v1, code), hamming15(v2, code));
+    if (d < bestD) { bestD = d; best = v; }
+  }
+  return bestD <= 3 ? best : 0;
+}
+
+/* ============================ 解码：数据读取与纠错 ============================ */
+function readCodewords(mod, size, mask, version) {
+  var base = placeFunctions(version);
+  var fn = base.fn;
+  var bits = [];
+  var dir = -1, col = size - 1;
+  while (col > 0) {
+    if (col === 6) col--;
+    for (var row = 0; row < size; row++) {
+      var r2 = dir === 1 ? row : size - 1 - row;
+      for (var k = 0; k < 2; k++) {
+        var c2 = col - k;
+        if (c2 < 0) continue;
+        if (fn[r2 * size + c2]) continue;
+        var v = mod[r2 * size + c2] & 1;
+        if (maskFn(mask, r2, c2)) v ^= 1;
+        bits.push(v);
+      }
+    }
+    dir = -dir;
+    col -= 2;
+  }
+  var out = [];
+  for (var i = 0; i + 8 <= bits.length; i += 8) {
+    var b = 0;
+    for (var j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+    out.push(b);
+  }
+  return out;
+}
+
+function deinterleave(cws, version, ecc) {
+  var blocks = blockInfo(version, ecc);
+  var n = blocks.length;
+  var ecLen = blocks[0].total - blocks[0].data;
+  var maxData = 0, total = 0;
+  for (var i = 0; i < n; i++) {
+    if (blocks[i].data > maxData) maxData = blocks[i].data;
+    total += blocks[i].total;
+  }
+  if (cws.length < total) return null;
+  var dataB = [], ecB = [];
+  for (i = 0; i < n; i++) { dataB.push([]); ecB.push([]); }
+  var p = 0;
+  for (var k = 0; k < maxData; k++) {
+    for (var b = 0; b < n; b++) {
+      if (k < blocks[b].data) dataB[b].push(cws[p++]);
+    }
+  }
+  for (var m = 0; m < ecLen; m++) {
+    for (var b2 = 0; b2 < n; b2++) ecB[b2].push(cws[p++]);
+  }
+  var out = [], fixed = 0;
+  for (var z = 0; z < n; z++) {
+    var cw = dataB[z].concat(ecB[z]);
+    var cor = rsCorrect(cw, ecLen);
+    if (!cor) return null;
+    for (var q = 0; q < cw.length; q++) if (cor[q] !== cw[q]) { fixed++; break; }
+    for (var q2 = 0; q2 < blocks[z].data; q2++) out.push(cor[q2]);
+  }
+  return { bytes: out, fixed: fixed };
+}
+
+/* ============================ 解码：位流解析 ============================ */
+function utf8Decode(bytes) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(bytes));
+  } catch (e) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return s;
+  }
+}
+
+function parseSegments(bytes, version) {
+  var bits = [];
+  for (var i = 0; i < bytes.length; i++) {
+    for (var j = 7; j >= 0; j--) bits.push((bytes[i] >> j) & 1);
+  }
+  var pos = 0;
+  function read(n) {
+    if (pos + n > bits.length) throw new Error('数据不完整');
+    var v = 0;
+    for (var k = 0; k < n; k++) v = (v << 1) | bits[pos++];
+    return v;
+  }
+  var text = '';
+  while (pos + 4 <= bits.length) {
+    var mode = read(4);
+    if (mode === 0) break;
+    if (mode === 1) {
+      var cnt = read(charCountBits('numeric', version));
+      while (cnt >= 3) { text += ('000' + read(10)).slice(-3); cnt -= 3; }
+      if (cnt === 2) text += ('00' + read(7)).slice(-2);
+      else if (cnt === 1) text += String(read(4));
+    } else if (mode === 2) {
+      var ca = read(charCountBits('alnum', version));
+      while (ca >= 2) {
+        var v2 = read(11);
+        text += ALNUM.charAt(Math.floor(v2 / 45)) + ALNUM.charAt(v2 % 45);
+        ca -= 2;
+      }
+      if (ca === 1) text += ALNUM.charAt(read(6));
+    } else if (mode === 4) {
+      var cb = read(charCountBits('byte', version));
+      var arr = [];
+      for (var b = 0; b < cb; b++) arr.push(read(8));
+      text += utf8Decode(arr);
+    } else if (mode === 7) {
+      read(8); // ECI 指示符，忽略
+    } else {
+      break;
+    }
+  }
+  return text;
+}
+
+/* ============================ 解码：图像入口 ============================ */
+function decodeMatrix(mod, size) {
+  var ver = readVersionInfo(mod, size);
+  var estVer = (size - 17) / 4;
+  if (estVer !== Math.floor(estVer) || estVer < 1 || estVer > 40) return { ok: false, err: '尺寸不合法' };
+  if (ver && ver !== estVer) { /* 以实际尺寸为准 */ }
+  var fmt = readFormat(mod, size);
+  if (!fmt) return { ok: false, err: '格式信息损坏，无法确定纠错级别' };
+  var cws = readCodewords(mod, size, fmt.mask, estVer);
+  var de = deinterleave(cws, estVer, fmt.ecc);
+  if (!de) return { ok: false, err: '纠错失败（图像可能受损过重）' };
+  var text;
+  try { text = parseSegments(de.bytes, estVer); }
+  catch (e) { return { ok: false, err: '数据解析失败：' + e.message }; }
+  return { ok: true, text: text, version: estVer, ecc: fmt.ecc, mask: fmt.mask, fixed: de.fixed };
+}
+
+function decodeBinary(bin, w, h) {
+  var cands = findFinders(bin, w, h);
+  if (cands.length < 3) return { ok: false, err: '找不到定位图案（三个角上的回字形）' };
+  var best = null;
+  for (var i = 0; i < cands.length && i < 6; i++) {
+    for (var j = i + 1; j < cands.length && j < 7; j++) {
+      for (var k = j + 1; k < cands.length && k < 8; k++) {
+        var o = order3([cands[i], cands[j], cands[k]]);
+        var ms = (cands[i].size + cands[j].size + cands[k].size) / 3;
+        var dTR = dist2(o.tl, o.tr), dBL = dist2(o.tl, o.bl);
+        if (!ms) continue;
+        var dimEst = (dTR + dBL) / 2 / ms + 7;
+        var dim = Math.round((dimEst - 17) / 4) * 4 + 17;
+        if (dim < 21 || dim > 177) continue;
+        var br = { x: o.tr.x + o.bl.x - o.tl.x, y: o.tr.y + o.bl.y - o.tl.y };
+        var src = [[3.5, 3.5], [dim - 3.5, 3.5], [3.5, dim - 3.5], [dim - 3.5, dim - 3.5]];
+        var dst = [[o.tl.x, o.tl.y], [o.tr.x, o.tr.y], [o.bl.x, o.bl.y], [br.x, br.y]];
+        var H = solveH(src, dst);
+        if (!H) continue;
+        var size = (dim - 17) / 4;
+        var mod = new Int8Array(dim * dim);
+        for (var r = 0; r < dim; r++) {
+          for (var c = 0; c < dim; c++) {
+            var pt = mapPt(H, c + 0.5, r + 0.5);
+            mod[r * dim + c] = sampleAt(bin, w, h, pt[0], pt[1]);
+          }
+        }
+        var res = decodeMatrix(mod, dim);
+        if (res.ok) { res.size = dim; return res; }
+        if (!best) best = res;
+      }
+    }
+  }
+  return best || { ok: false, err: '无法识别' };
+}
+
+function decodeImageData(imgData, w, h) {
+  var gray = grayOf(imgData, w, h);
+  var r1 = decodeBinary(binarize(gray, w, h, false), w, h);
+  if (r1.ok) return r1;
+  var r2 = decodeBinary(binarize(gray, w, h, true), w, h);
+  if (r2.ok) return r2;
+  return r1;
+}
+
+/* ============================ 界面 ============================ */
+var genItems = [];
+var decItems = [];
+
+function contentType(s) {
+  if (/^https?:\/\//i.test(s)) return 'URL';
+  if (/^WIFI:/i.test(s)) return 'WIFI';
+  if (/^BEGIN:VCARD/i.test(s)) return 'vCard';
+  if (/^mailto:/i.test(s)) return '邮箱';
+  if (/^tel:/i.test(s)) return '电话';
+  if (/^SMSTO:/i.test(s)) return '短信';
+  if (/^[0-9]+$/.test(s)) return '数字';
+  return '文本';
+}
+
+function getOpts() {
+  return {
+    ecc: $('ecc').value,
+    px: +$('sizeSel').value,
+    margin: +$('margin').value,
+    style: $('style').value,
+    fg: $('fg').value,
+    bg: $('bg').value,
+    prefix: safeName($('prefix').value)
+  };
+}
+
+function renderGen() {
+  var wrap = $('outWrap');
+  $('outStat').textContent = genItems.length + ' 张';
+  if (!genItems.length) {
+    wrap.innerHTML = '<div class="emptystate">还没有生成二维码<br>在左侧输入内容后点「生成」</div>';
+    return;
+  }
+  var o = getOpts();
+  wrap.innerHTML = '';
+  var grid = document.createElement('div');
+  grid.className = 'cards';
+  genItems.forEach(function (it, idx) {
+    var card = document.createElement('div');
+    card.className = 'card';
+    var thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    var cv = qrToCanvas(it.qr, o.px, o.margin, o.fg, o.bg, o.style);
+    thumb.appendChild(cv);
+    bindZoom(cv, function () { return cv.toDataURL('image/png'); }, function () { return '[' + contentType(it.text) + '] ' + it.text; });
+    var cap = document.createElement('div');
+    cap.className = 'cap';
+    cap.title = it.text;
+    cap.textContent = '[' + contentType(it.text) + '] ' + it.text;
+    var acts = document.createElement('div');
+    acts.className = 'acts';
+    var b1 = document.createElement('button');
+    b1.className = 'btn'; b1.textContent = 'PNG';
+    b1.onclick = function () { downloadPng(idx); };
+    var b2 = document.createElement('button');
+    b2.className = 'btn'; b2.textContent = 'SVG';
+    b2.onclick = function () { downloadSvg(idx); };
+    acts.appendChild(b1); acts.appendChild(b2);
+    card.appendChild(thumb); card.appendChild(cap); card.appendChild(acts);
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+}
+
+function itemName(it, idx, ext) {
+  var o = getOpts();
+  var base = o.prefix;
+  if (genItems.length > 1) base += '-' + (idx + 1);
+  return base + '.' + ext;
+}
+
+function canvasBlob(cv) {
+  return new Promise(function (res) { cv.toBlob(function (b) { res(b); }, 'image/png'); });
+}
+
+function downloadPng(idx) {
+  var it = genItems[idx], o = getOpts();
+  var cv = qrToCanvas(it.qr, o.px, o.margin, o.fg, o.bg, o.style);
+  canvasBlob(cv).then(function (b) { saveBlob(b, itemName(it, idx, 'png')); });
+}
+function downloadSvg(idx) {
+  var it = genItems[idx], o = getOpts();
+  var s = qrToSvg(it.qr, o.margin, o.fg, o.bg, o.style);
+  saveBlob(new Blob([s], { type: 'image/svg+xml' }), itemName(it, idx, 'svg'));
+}
+
+function doGenerate() {
+  // 每行一条内容；行内的 \u0001 允许表示真正的换行（如 vCard）
+  var lines = $('txt').value.split(/\r?\n/).map(function (s) {
+    return s.replace(/\u0001/g, '\n').trim();
+  }).filter(function (s) { return s.length > 0; });
+  if (!lines.length) { toast('请先输入内容', true); return; }
+  if (lines.length > MAX_FILES) { toast('最多 ' + MAX_FILES + ' 条', true); return; }
+  var ecc = $('ecc').value;
+  var out = [], fails = [];
+  for (var i = 0; i < lines.length; i++) {
+    try {
+      out.push({ text: lines[i], qr: qrEncode(lines[i], ecc) });
+    } catch (e) {
+      fails.push('第 ' + (i + 1) + ' 条：' + e.message);
+    }
+  }
+  genItems = out;
+  renderGen();
+  if (fails.length) toast(fails[0] + (fails.length > 1 ? ' 等 ' + fails.length + ' 条失败' : ''), true);
+  else toast('已生成 ' + out.length + ' 张');
+}
+
+function doZip() {
+  if (!genItems.length) { toast('还没有可下载的二维码', true); return; }
+  var o = getOpts();
+  var jobs = genItems.map(function (it, idx) {
+    var cv = qrToCanvas(it.qr, o.px, o.margin, o.fg, o.bg, o.style);
+    return canvasBlob(cv).then(function (b) {
+      return b.arrayBuffer().then(function (ab) {
+        return { name: itemName(it, idx, 'png'), bytes: new Uint8Array(ab) };
+      });
+    });
+  });
+  Promise.all(jobs).then(function (entries) {
+    var blob = buildZip(entries);
+    saveBlob(blob, o.prefix + '-' + stamp() + '.zip');
+    toast('已打包 ' + entries.length + ' 个文件');
+  }).catch(function (e) { toast('打包失败：' + e.message, true); });
+}
+
+/* ============================ 标签工坊：数据源 ============================ */
+var labRows = [];      // [{code,title,sub}]
+var labHeaders = [];   // 原始表头
+var labLogo = null;    // Image
+
+/* CSV / TSV 解析：支持双引号包裹、"" 转义、CRLF */
+function parseDelimited(text) {
+  text = text.replace(/^\uFEFF/, '');
+  var firstLine = text.split(/\r?\n/)[0] || '';
+  var tabs = (firstLine.match(/\t/g) || []).length;
+  var commas = (firstLine.match(/,/g) || []).length;
+  var semi = (firstLine.match(/;/g) || []).length;
+  var delim = '\t';
+  if (tabs === 0) delim = commas >= semi ? ',' : ';';
+  var rows = [], row = [], cell = '', q = false, i = 0;
+  while (i < text.length) {
+    var ch = text[i];
+    if (q) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { cell += '"'; i += 2; continue; }
+        q = false; i++; continue;
+      }
+      cell += ch; i++; continue;
+    }
+    if (ch === '"') { q = true; i++; continue; }
+    if (ch === delim) { row.push(cell); cell = ''; i++; continue; }
+    if (ch === '\r') { i++; continue; }
+    if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; continue; }
+    cell += ch; i++;
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(function (r) {
+    return r.some(function (c) { return String(c).trim() !== ''; });
+  });
+}
+
+/* ---------- 最小 XLSX 读取（ZIP + deflate-raw + 稀疏 XML） ---------- */
+function u16(b, o) { return b[o] | (b[o + 1] << 8); }
+function u32(b, o) { return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }
+
+function unzipEntries(buf) {
+  var b = new Uint8Array(buf), eocd = -1;
+  for (var i = b.length - 22; i >= 0 && i > b.length - 66000; i--) {
+    if (u32(b, i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('不是有效的 ZIP / XLSX 文件');
+  var n = u16(b, eocd + 10), off = u32(b, eocd + 16), out = {};
+  for (var k = 0; k < n; k++) {
+    if (u32(b, off) !== 0x02014b50) break;
+    var method = u16(b, off + 10);
+    var csize = u32(b, off + 20);
+    var nameLen = u16(b, off + 28), extraLen = u16(b, off + 30), cmtLen = u16(b, off + 32);
+    var lho = u32(b, off + 42);
+    var name = new TextDecoder('utf-8').decode(b.subarray(off + 46, off + 46 + nameLen));
+    var lnameLen = u16(b, lho + 26), lextraLen = u16(b, lho + 28);
+    var dataStart = lho + 30 + lnameLen + lextraLen;
+    out[name] = { method: method, data: b.subarray(dataStart, dataStart + csize) };
+    off += 46 + nameLen + extraLen + cmtLen;
+  }
+  return out;
+}
+
+function inflateRaw(u8) {
+  if (typeof DecompressionStream === 'undefined') {
+    return Promise.reject(new Error('当前浏览器不支持 DecompressionStream，无法读取 .xlsx，请改用 CSV'));
+  }
+  var ds = new DecompressionStream('deflate-raw');
+  var stream = new Blob([u8]).stream().pipeThrough(ds);
+  return new Response(stream).arrayBuffer().then(function (ab) { return new Uint8Array(ab); });
+}
+
+function readZipText(entries, name) {
+  var e = entries[name];
+  if (!e) return Promise.resolve('');
+  if (e.method === 0) return Promise.resolve(new TextDecoder('utf-8').decode(e.data));
+  return inflateRaw(e.data).then(function (u8) { return new TextDecoder('utf-8').decode(u8); });
+}
+
+function xmlText(s) {
+  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (_, d) { return String.fromCharCode(+d); })
+    .replace(/&amp;/g, '&');
+}
+
+function colIndex(ref) {
+  var m = /^([A-Z]+)/.exec(ref);
+  if (!m) return 0;
+  var s = m[1], n = 0;
+  for (var i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 64);
+  return n - 1;
+}
+
+function parseXlsx(ab) {
+  var entries = unzipEntries(ab);
+  var shared = [];
+  return readZipText(entries, 'xl/sharedStrings.xml').then(function (ssXml) {
+    var re = /<si>([\s\S]*?)<\/si>/g, m;
+    while ((m = re.exec(ssXml))) {
+      var parts = [], tre = /<t[^>]*>([\s\S]*?)<\/t>/g, tm;
+      while ((tm = tre.exec(m[1]))) parts.push(xmlText(tm[1]));
+      shared.push(parts.join(''));
+    }
+    return readZipText(entries, 'xl/worksheets/sheet1.xml');
+  }).then(function (shXml) {
+    var rows = [], rre = /<row[^>]*>([\s\S]*?)<\/row>/g, rm;
+    while ((rm = rre.exec(shXml))) {
+      var cells = [], cre = /<c([^>]*?)\/>|<c([^>]*?)>([\s\S]*?)<\/c>/g, cm;
+      while ((cm = cre.exec(rm[1]))) {
+        var attrs = cm[1] || cm[2] || '';
+        var body = cm[3] || '';
+        var refM = /r="([A-Z]+\d+)"/.exec(attrs);
+        var idx = refM ? colIndex(refM[1]) : cells.length;
+        var tM = /t="([^"]+)"/.exec(attrs);
+        var type = tM ? tM[1] : '';
+        var val = '';
+        if (type === 'inlineStr') {
+          var im = /<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>[\s\S]*?<\/is>/.exec(body);
+          val = im ? xmlText(im[1]) : '';
+        } else {
+          var vm = /<v[^>]*>([\s\S]*?)<\/v>/.exec(body);
+          val = vm ? xmlText(vm[1]) : '';
+          if (type === 's' && val !== '') val = shared[+val] !== undefined ? shared[+val] : '';
+        }
+        while (cells.length < idx) cells.push('');
+        cells[idx] = val;
+      }
+      if (cells.some(function (c) { return String(c).trim() !== ''; })) rows.push(cells);
+    }
+    return rows;
+  });
+}
+
+/* ---------- 数据装载与字段映射 ---------- */
+function applyRows(rows) {
+  if (!rows.length) { labHeaders = []; labRows = []; refreshMapping(); return; }
+  labHeaders = rows[0].map(function (h, i) { return String(h).trim() || ('列' + (i + 1)); });
+  labRows = rows.slice(1).map(function (r) {
+    var o = {};
+    labHeaders.forEach(function (h, i) { o[h] = String(r[i] === undefined ? '' : r[i]).trim(); });
+    return o;
+  });
+  refreshMapping();
+}
+
+function refreshMapping() {
+  var sels = ['mapCode', 'mapTitle', 'mapSub'];
+  var opts = '<option value="">（空）</option>' + labHeaders.map(function (h) {
+    return '<option value="' + esc(h) + '">' + esc(h) + '</option>';
+  }).join('');
+  sels.forEach(function (id, i) {
+    var el = $(id), prev = el.value;
+    el.innerHTML = opts;
+    var guess = labHeaders[i] || '';
+    if (prev && labHeaders.indexOf(prev) >= 0) el.value = prev;
+    else if (guess) el.value = guess;
+  });
+  $('labDataStat').textContent = labRows.length + ' 条';
+  $('labTxtStat').textContent = labHeaders.length
+    ? ('已载入 ' + labRows.length + ' 条 · ' + labHeaders.length + ' 列：' + labHeaders.join(' / '))
+    : '首行为表头，一行一条数据';
+  validateData();
+}
+
+function syncTextToRows() {
+  var txt = $('labTxt').value.trim();
+  if (!txt) { labRows = []; labHeaders = []; refreshMapping(); return; }
+  applyRows(parseDelimited(txt));
+}
+
+function labItems() {
+  var ck = $('mapCode').value, tk = $('mapTitle').value, sk = $('mapSub').value;
+  return labRows.map(function (r) {
+    return {
+      code: ck ? r[ck] : '',
+      title: tk ? r[tk] : '',
+      sub: sk ? r[sk] : ''
+    };
+  });
+}
+
+/* ---------- 数据校验 ---------- */
+function validateData() {
+  var box = $('labCheck');
+  var items = labItems();
+  if (!items.length) { box.innerHTML = '<div class="ok">尚未载入数据</div>'; return { ok: true, items: [] }; }
+  var kind = $('labKind').value, type = $('barType').value;
+  var errs = [], seen = {}, dup = 0;
+  items.forEach(function (it, i) {
+    var line = '第 ' + (i + 2) + ' 行';
+    if (!it.code) { errs.push(line + '：编码内容为空'); return; }
+    if (seen[it.code]) { dup++; errs.push(line + '：编码重复「' + it.code + '」'); }
+    seen[it.code] = 1;
+    if (kind !== 'qr') {
+      try { barEncode(it.code, type); }
+      catch (e) { errs.push(line + '：' + e.message); }
+    }
+    if (kind !== 'bar' && it.code.length > 1200) {
+      errs.push(line + '：内容过长（' + it.code.length + ' 字符），二维码容量不足');
+    }
+  });
+  if (!errs.length) {
+    box.innerHTML = '<div class="ok">校验通过：' + items.length + ' 条数据均可正常生成' +
+      (dup ? '' : '，无重复编码') + '</div>';
+  } else {
+    box.innerHTML = errs.slice(0, 60).map(function (e) { return '<div>' + esc(e) + '</div>'; }).join('') +
+      (errs.length > 60 ? '<div>…… 共 ' + errs.length + ' 处问题</div>' : '');
+  }
+  return { ok: !errs.length, items: items, errs: errs };
+}
+
+/* ---------- 流水号 ---------- */
+function seqValues() {
+  var pre = $('seqPre').value, suf = $('seqSuf').value;
+  var start = +$('seqStart').value || 0;
+  var step = Math.max(1, +$('seqStep').value || 1);
+  var pad = Math.min(12, Math.max(1, +$('seqPad').value || 1));
+  var count = Math.min(2000, Math.max(1, +$('seqCount').value || 1));
+  var out = [];
+  for (var i = 0; i < count; i++) {
+    var n = start + i * step;
+    var s = String(n);
+    while (s.length < pad) s = '0' + s;
+    out.push(pre + s + suf);
+  }
+  return out;
+}
+
+function updateSeqPrev() {
+  var v = seqValues();
+  $('seqPrev').textContent = v.length ? ('预览：' + v[0] + ' … ' + v[v.length - 1] + '（' + v.length + ' 个）') : '';
+}
+
+function seqToRows(append) {
+  var vals = seqValues();
+  var rows = append ? labRows.slice() : [];
+  if (!append) labHeaders = ['流水号'];
+  if (!append || !labHeaders.length) labHeaders = ['流水号'];
+  vals.forEach(function (v) {
+    var o = {};
+    labHeaders.forEach(function (h) { o[h] = ''; });
+    o['流水号'] = v;
+    rows.push(o);
+  });
+  labRows = rows;
+  if (labHeaders.indexOf('流水号') < 0) labHeaders.push('流水号');
+  $('labTxt').value = '';
+  refreshMapping();
+  $('mapCode').value = '流水号';
+  validateData();
+  toast('已生成 ' + vals.length + ' 个流水号');
+}
+
+/* ---------- 标签渲染 ---------- */
+function getLabOpts() {
+  return {
+    kind: $('labKind').value,
+    barType: $('barType').value,
+    ecc: $('labEcc').value,
+    barH: +$('barH').value,
+    quiet: +$('barQuiet').value,
+    showText: $('barText').value === '1',
+    wMm: Math.min(210, Math.max(20, +$('labW').value || 50)),
+    hMm: Math.min(297, Math.max(15, +$('labH').value || 30)),
+    cols: Math.min(10, Math.max(1, +$('labCols').value || 3)),
+    padMm: Math.min(40, Math.max(0, +$('labPad').value || 0)),
+    gapMm: Math.min(20, Math.max(0, +$('labGap').value || 0)),
+    title: $('labTitle').value.trim(),
+    foot: $('labFoot').value.trim(),
+    mark: $('labMark').value.trim(),
+    prefix: safeName($('labPrefix').value)
+  };
+}
+
+var LAB_DPI = 300;
+function mm2px(mm) { return Math.round(mm / 25.4 * LAB_DPI); }
+
+function drawQrInto(ctx, code, ecc, x, y, size, logo) {
+  var qr = qrEncode(code, ecc);
+  var total = qr.size + 2;
+  var scale = Math.max(1, Math.floor(size / total));
+  var dim = total * scale;
+  var ox = x + Math.round((size - dim) / 2), oy = y + Math.round((size - dim) / 2);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(ox, oy, dim, dim);
+  ctx.fillStyle = '#000';
+  for (var r = 0; r < qr.size; r++) {
+    for (var c = 0; c < qr.size; c++) {
+      if (qr.mod[r * qr.size + c] !== 1) continue;
+      ctx.fillRect(ox + (c + 1) * scale, oy + (r + 1) * scale, scale, scale);
+    }
+  }
+  if (logo && logo.width) {
+    var lw = Math.round(dim * 0.22), lh = Math.round(lw * logo.height / logo.width);
+    var lx = ox + Math.round((dim - lw) / 2), ly = oy + Math.round((dim - lh) / 2);
+    var pad = Math.max(2, Math.round(lw * 0.08));
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(lx - pad, ly - pad, lw + pad * 2, lh + pad * 2);
+    ctx.drawImage(logo, lx, ly, lw, lh);
+  }
+  return { x: ox, y: oy, size: dim };
+}
+
+function drawBarInto(ctx, code, type, x, y, w, h, quiet, showText, maxBarPx) {
+  var bar = barEncode(code, type);
+  var modW = Math.max(1, Math.floor(w / (bar.bits.length + quiet * 2)));
+  var realW = (bar.bits.length + quiet * 2) * modW;
+  var ox = x + Math.round((w - realW) / 2);
+  var fontPx = Math.max(10, Math.min(Math.round(h * 0.28), Math.round(modW * 6)));
+  var labelH = showText ? Math.round(fontPx * 1.5) : 0;
+  var cap = maxBarPx ? Math.min(h, mm2px(maxBarPx) + labelH) : h;
+  var barH = Math.max(8, cap - labelH);
+  y += Math.round((h - (barH + labelH)) / 2);
+  ctx.fillStyle = '#000';
+  for (var i = 0; i < bar.bits.length; i++) {
+    if (bar.bits[i]) ctx.fillRect(ox + (quiet + i) * modW, y, modW, barH);
+  }
+  if (showText) {
+    ctx.font = '600 ' + fontPx + 'px Consolas,Monaco,monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#000';
+    ctx.fillText(bar.text, ox + realW / 2, y + barH + labelH / 2, realW - 4);
+  }
+  return { bar: bar, modW: modW };
+}
+
+function renderLabelCanvas(item, o) {
+  var W = mm2px(o.wMm), H = mm2px(o.hMm);
+  var cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  var ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  try {
+    drawLabelBody(ctx, item, o, W, H);
+  } catch (e) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#c00';
+    ctx.font = '600 ' + Math.max(11, Math.round(H * 0.09)) + 'px "Microsoft YaHei",sans-serif';
+    ctx.fillText('无法生成', W / 2, H / 2 - Math.round(H * 0.08), W * 0.9);
+    ctx.font = Math.max(10, Math.round(H * 0.065)) + 'px "Microsoft YaHei",sans-serif';
+    ctx.fillText(e.message.slice(0, 40), W / 2, H / 2 + Math.round(H * 0.07), W * 0.9);
+  }
+  return cv;
+}
+
+function drawLabelBody(ctx, item, o, W, H) {
+  var padPx = Math.round(W * 0.05);
+  var y = padPx;
+
+  // 底部预留：副文 + 底部文字
+  var subH = item.sub ? Math.round(H * 0.085) : 0;
+  var footH = o.foot ? Math.round(H * 0.09) : 0;
+  var bottomH = subH + footH + padPx + Math.round(padPx * 0.3);
+
+  // 标题（品牌）
+  if (o.title) {
+    var tfs = Math.max(10, Math.round(H * 0.10));
+    ctx.font = '700 ' + tfs + 'px "Microsoft YaHei",sans-serif';
+    ctx.fillStyle = '#000';
+    ctx.fillText(o.title, W / 2, y + tfs / 2, W - padPx * 2);
+    y += Math.round(tfs * 1.4);
+  }
+  // 数据标题
+  if (item.title) {
+    var dfs = Math.max(9, Math.round(H * 0.08));
+    ctx.font = '600 ' + dfs + 'px "Microsoft YaHei",sans-serif';
+    ctx.fillStyle = '#000';
+    ctx.fillText(item.title, W / 2, y + dfs / 2, W - padPx * 2);
+    y += Math.round(dfs * 1.35);
+  }
+  y += Math.round(padPx * 0.3);
+
+  var availH = H - y - bottomH;
+  var availW = W - padPx * 2;
+  if (availH < 16) availH = Math.max(16, H - y - Math.round(padPx * 0.5));
+
+  if (o.kind === 'qr') {
+    var qs = Math.min(availW, availH);
+    drawQrInto(ctx, item.code, o.ecc, padPx + Math.round((availW - qs) / 2), y, qs, labLogo);
+  } else if (o.kind === 'bar') {
+    drawBarInto(ctx, item.code, o.barType, padPx, y, availW, availH, o.quiet, o.showText, o.barH);
+  } else {
+    var qs2 = Math.min(Math.round(availW * 0.40), availH);
+    drawQrInto(ctx, item.code, o.ecc, padPx, y + Math.round((availH - qs2) / 2), qs2, labLogo);
+    var bx = padPx + qs2 + Math.round(padPx * 0.5);
+    var bw = W - padPx - bx;
+    drawBarInto(ctx, item.code, o.barType, bx, y, bw, availH, o.quiet, o.showText, o.barH);
+  }
+
+  // 副文
+  var by = H - padPx - footH - subH;
+  if (item.sub) {
+    var sfs = Math.max(9, Math.round(H * 0.07));
+    ctx.font = sfs + 'px Consolas,Monaco,monospace';
+    ctx.fillStyle = '#333';
+    ctx.fillText(item.sub, W / 2, by + subH / 2, W - padPx * 2);
+  }
+  // 底部文字
+  if (o.foot) {
+    var ffs = Math.max(9, Math.round(H * 0.075));
+    ctx.font = '600 ' + ffs + 'px "Microsoft YaHei",sans-serif';
+    ctx.fillStyle = '#000';
+    ctx.fillText(o.foot, W / 2, by + subH + footH / 2, W - padPx * 2);
+  }
+  // 水印
+  if (o.mark) {
+    ctx.save();
+    ctx.globalAlpha = 0.13;
+    ctx.fillStyle = '#000';
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(-Math.PI / 6);
+    var mfs = Math.max(14, Math.round(H * 0.22));
+    ctx.font = '700 ' + mfs + 'px "Microsoft YaHei",sans-serif';
+    ctx.fillText(o.mark, 0, 0, W * 0.95);
+    ctx.restore();
+  }
+}
+
+function renderLab() {
+  var wrap = $('labWrap');
+  var o = getLabOpts();
+  var items = labItems();
+  $('labStat').textContent = items.length + ' 张 · ' + o.wMm + '×' + o.hMm + 'mm';
+  if (!items.length) {
+    wrap.innerHTML = '<div class="emptystate">还没有标签<br>在左侧导入数据或生成流水号后点「生成预览」</div>';
+    return;
+  }
+  wrap.innerHTML = '';
+  var grid = document.createElement('div');
+  grid.className = 'labprev';
+  grid.style.gridTemplateColumns = 'repeat(auto-fill,' + Math.max(120, o.wMm * 2.4) + 'px)';
+  var limit = Math.min(items.length, 60);
+  for (var i = 0; i < limit; i++) {
+    (function (idx) {
+      var cv = renderLabelCanvas(items[idx], o);
+      var box = document.createElement('div');
+      box.className = 'labcard';
+      box.style.aspectRatio = o.wMm + '/' + o.hMm;
+      box.title = items[idx].code;
+      box.appendChild(cv);
+      cv.style.width = '100%';
+      cv.style.height = '100%';
+      bindZoom(cv, function () { return cv.toDataURL('image/png'); }, function () { return items[idx].code; });
+      grid.appendChild(box);
+    })(i);
+  }
+  wrap.appendChild(grid);
+  if (items.length > limit) {
+    var more = document.createElement('div');
+    more.className = 'tagline';
+    more.style.marginTop = '8px';
+    more.textContent = '预览仅显示前 ' + limit + ' 张，打印与导出包含全部 ' + items.length + ' 张。';
+    wrap.appendChild(more);
+  }
+}
+
+function doLabGenerate() {
+  var v = validateData();
+  if (!v.items.length) { toast('请先导入数据或生成流水号', true); return; }
+  if (!v.ok) { toast('数据有 ' + v.errs.length + ' 处问题，请先修正', true); }
+  renderLab();
+  if (v.ok) toast('已生成 ' + v.items.length + ' 张标签预览');
+}
+
+function doLabPrint() {
+  var o = getLabOpts();
+  var items = labItems();
+  if (!items.length) { toast('还没有可打印的标签', true); return; }
+  var host = $('printArea');
+  host.innerHTML = '';
+  var sheet = document.createElement('div');
+  sheet.className = 'psheet';
+  sheet.style.gridTemplateColumns = 'repeat(' + o.cols + ',' + o.wMm + 'mm)';
+  sheet.style.gap = o.gapMm + 'mm';
+  sheet.style.justifyContent = 'center';
+  items.forEach(function (it) {
+    var cv = renderLabelCanvas(it, o);
+    var box = document.createElement('div');
+    box.className = 'pitem';
+    box.style.width = o.wMm + 'mm';
+    box.style.height = o.hMm + 'mm';
+    box.style.padding = '0';
+    box.style.border = 'none';
+    var img = document.createElement('img');
+    img.src = cv.toDataURL('image/png');
+    img.alt = it.code;
+    img.style.width = '100%';
+    img.style.height = '100%';
+    box.appendChild(img);
+    sheet.appendChild(box);
+  });
+  host.appendChild(sheet);
+  var old = document.getElementById('pageStyle');
+  if (old) old.remove();
+  var st = document.createElement('style');
+  st.id = 'pageStyle';
+  st.textContent = '@page{size:A4;margin:' + o.padMm + 'mm}';
+  document.head.appendChild(st);
+  setTimeout(function () { window.print(); }, 80);
+}
+
+function doLabZip() {
+  var o = getLabOpts();
+  var items = labItems();
+  if (!items.length) { toast('还没有可导出的标签', true); return; }
+  var jobs = [], failed = 0;
+  items.forEach(function (it, idx) {
+    var cv = renderLabelCanvas(it, o);
+    jobs.push(canvasBlob(cv).then(function (b) {
+      return b.arrayBuffer().then(function (ab) {
+        var nm = o.prefix + '-' + String(idx + 1).padStart(4, '0') + '.png';
+        return { name: nm, bytes: new Uint8Array(ab) };
+      });
+    }).catch(function () { failed++; return null; }));
+  });
+  Promise.all(jobs).then(function (all) {
+    var entries = all.filter(Boolean);
+    saveBlob(buildZip(entries), o.prefix + '-' + stamp() + '.zip');
+    toast('已打包 ' + entries.length + ' 张' + (failed ? '，' + failed + ' 张失败' : ''));
+  }).catch(function (e) { toast('打包失败：' + e.message, true); });
+}
+
+/* ---------- 识别 ---------- */
+function renderDec() {
+  var wrap = $('decWrap');
+  $('decStat').textContent = decItems.length + ' 张';
+  if (!decItems.length) {
+    wrap.innerHTML = '<div class="emptystate">还没有识别结果<br>选择或拖入包含二维码的图片</div>';
+    return;
+  }
+  wrap.innerHTML = '';
+  var list = document.createElement('div');
+  list.className = 'reslist';
+  decItems.forEach(function (it) {
+    var box = document.createElement('div');
+    box.className = 'res' + (it.ok ? '' : ' fail');
+    var head = document.createElement('div');
+    head.className = 'rh';
+    var nm = document.createElement('span');
+    nm.className = 'nm'; nm.textContent = it.name;
+    head.appendChild(nm);
+    var tag = document.createElement('span');
+    tag.className = 'tag';
+    if (it.ok) tag.textContent = contentType(it.text) + ' · v' + it.version + ' · ' + it.ecc + '级';
+    else tag.textContent = '识别失败';
+    head.appendChild(tag);
+    var sp = document.createElement('span');
+    sp.className = 'sp';
+    if (it.ok) {
+      var cp = document.createElement('button');
+      cp.className = 'btn'; cp.textContent = '复制';
+      cp.onclick = function () { copyText(it.text); };
+      sp.appendChild(cp);
+    }
+    head.appendChild(sp);
+    box.appendChild(head);
+    var val = document.createElement('div');
+    val.className = 'val';
+    val.textContent = it.ok ? it.text : it.err;
+    box.appendChild(val);
+    list.appendChild(box);
+  });
+  wrap.appendChild(list);
+}
+
+function copyText(s) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(s).then(function () { toast('已复制'); },
+      function () { fallbackCopy(s); });
+  } else fallbackCopy(s);
+}
+function fallbackCopy(s) {
+  var ta = document.createElement('textarea');
+  ta.value = s;
+  ta.style.cssText = 'position:fixed;left:-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); toast('已复制'); }
+  catch (e) { toast('复制失败，请手动选择', true); }
+  ta.remove();
+}
+
+function loadImageCanvas(blob) {
+  return createImageBitmap(blob).then(function (bmp) {
+    var w = bmp.width, h = bmp.height, scale = 1;
+    if (w * h > MAX_PIXELS) scale = Math.sqrt(MAX_PIXELS / (w * h));
+    var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+    var cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    cv.getContext('2d').drawImage(bmp, 0, 0, cw, ch);
+    if (bmp.close) bmp.close();
+    return cv;
+  });
+}
+
+function handleFiles(files) {
+  var list = Array.prototype.slice.call(files).filter(function (f) {
+    return /^image\//.test(f.type);
+  });
+  if (!list.length) { toast('请选择图片文件', true); return; }
+  if (list.length > MAX_FILES) { toast('一次最多 ' + MAX_FILES + ' 张', true); list = list.slice(0, MAX_FILES); }
+  var jobs = list.map(function (f) {
+    if (f.size > MAX_IMG_BYTES) {
+      return Promise.resolve({ name: f.name, ok: false, err: '文件超过 ' + fmtBytes(MAX_IMG_BYTES) });
+    }
+    return loadImageCanvas(f).then(function (cv) {
+      var ctx = cv.getContext('2d');
+      var id = ctx.getImageData(0, 0, cv.width, cv.height);
+      var r = decodeImageData(id, cv.width, cv.height);
+      r.name = f.name;
+      return r;
+    }).catch(function (e) {
+      return { name: f.name, ok: false, err: '读取失败：' + e.message };
+    });
+  });
+  Promise.all(jobs).then(function (res) {
+    decItems = res.concat(decItems).slice(0, MAX_FILES);
+    renderDec();
+    var okN = res.filter(function (x) { return x.ok; }).length;
+    toast('识别完成：成功 ' + okN + ' / ' + res.length);
+  });
+}
+
+/* ---------- 偏好 ---------- */
+function savePrefs() {
+  try {
+    var o = getOpts();
+    localStorage.setItem(PREF_KEY, JSON.stringify({
+      ecc: o.ecc, px: o.px, margin: o.margin, style: o.style,
+      fg: o.fg, bg: o.bg, prefix: o.prefix
+    }));
+  } catch (e) { /* 隐私模式忽略 */ }
+}
+function loadPrefs() {
+  var p;
+  try { p = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); } catch (e) { p = null; }
+  if (!p) return;
+  if (['L', 'M', 'Q', 'H'].indexOf(p.ecc) >= 0) $('ecc').value = p.ecc;
+  if ([256, 512, 768, 1024, 2048].indexOf(p.px) >= 0) $('sizeSel').value = String(p.px);
+  if ([0, 2, 4, 6].indexOf(p.margin) >= 0) $('margin').value = String(p.margin);
+  if (['square', 'dot'].indexOf(p.style) >= 0) $('style').value = p.style;
+  if (/^#[0-9a-f]{6}$/i.test(p.fg || '')) $('fg').value = p.fg;
+  if (/^#[0-9a-f]{6}$/i.test(p.bg || '')) $('bg').value = p.bg;
+  if (p.prefix) $('prefix').value = p.prefix;
+}
+
+var LAB_PREF_KEY = 'label.prefs.v1';
+function saveLabPrefs() {
+  try {
+    var o = getLabOpts();
+    localStorage.setItem(LAB_PREF_KEY, JSON.stringify({
+      kind: o.kind, barType: o.barType, ecc: o.ecc, barH: o.barH, quiet: o.quiet,
+      showText: o.showText, wMm: o.wMm, hMm: o.hMm, cols: o.cols,
+      padMm: o.padMm, gapMm: o.gapMm, title: o.title, foot: o.foot,
+      mark: o.mark, prefix: o.prefix,
+      seqPre: $('seqPre').value, seqSuf: $('seqSuf').value,
+      seqStart: $('seqStart').value, seqStep: $('seqStep').value,
+      seqPad: $('seqPad').value, seqCount: $('seqCount').value
+    }));
+  } catch (e) { /* 隐私模式忽略 */ }
+}
+function loadLabPrefs() {
+  var p;
+  try { p = JSON.parse(localStorage.getItem(LAB_PREF_KEY) || 'null'); } catch (e) { p = null; }
+  if (!p) return;
+  if (['bar', 'qr', 'both'].indexOf(p.kind) >= 0) $('labKind').value = p.kind;
+  if (['CODE128', 'EAN13', 'EAN8', 'UPCA', 'CODE39', 'ITF14'].indexOf(p.barType) >= 0) $('barType').value = p.barType;
+  if (['L', 'M', 'Q', 'H'].indexOf(p.ecc) >= 0) $('labEcc').value = p.ecc;
+  if ([40, 60, 80, 100].indexOf(p.barH) >= 0) $('barH').value = String(p.barH);
+  if ([4, 10, 16].indexOf(p.quiet) >= 0) $('barQuiet').value = String(p.quiet);
+  if (typeof p.showText === 'boolean') $('barText').value = p.showText ? '1' : '0';
+  if (p.wMm >= 20 && p.wMm <= 210) $('labW').value = p.wMm;
+  if (p.hMm >= 15 && p.hMm <= 297) $('labH').value = p.hMm;
+  if (p.cols >= 1 && p.cols <= 10) $('labCols').value = p.cols;
+  if (p.padMm >= 0 && p.padMm <= 40) $('labPad').value = p.padMm;
+  if (p.gapMm >= 0 && p.gapMm <= 20) $('labGap').value = p.gapMm;
+  if (typeof p.title === 'string') $('labTitle').value = p.title;
+  if (typeof p.foot === 'string') $('labFoot').value = p.foot;
+  if (typeof p.mark === 'string') $('labMark').value = p.mark;
+  if (p.prefix) $('labPrefix').value = p.prefix;
+  if (typeof p.seqPre === 'string') $('seqPre').value = p.seqPre;
+  if (typeof p.seqSuf === 'string') $('seqSuf').value = p.seqSuf;
+  if (p.seqStart !== undefined) $('seqStart').value = p.seqStart;
+  if (p.seqStep !== undefined) $('seqStep').value = p.seqStep;
+  if (p.seqPad !== undefined) $('seqPad').value = p.seqPad;
+  if (p.seqCount !== undefined) $('seqCount').value = p.seqCount;
+}
+
+/* ---------- 放大查看 ---------- */
+var zoomState = { scale: 1, min: 0.05, max: 24, natW: 0, natH: 0, tx: 0, ty: 0, open: false };
+
+function zoomApply() {
+  var img = $('zoomImg');
+  img.style.width = zoomState.natW + 'px';
+  img.style.height = zoomState.natH + 'px';
+  img.style.transform = 'translate(-50%,-50%) translate(' + zoomState.tx + 'px,' + zoomState.ty + 'px) scale(' + zoomState.scale + ')';
+  $('zoomPct').textContent = Math.round(zoomState.scale * 100) + '%';
+}
+
+function zoomAt(cx, cy, nextScale) {
+  var img = $('zoomImg');
+  var s0 = zoomState.scale;
+  var s1 = Math.min(zoomState.max, Math.max(zoomState.min, nextScale));
+  if (s1 === s0) return;
+  var r = img.getBoundingClientRect();
+  var px = cx - (r.left + r.width / 2);
+  var py = cy - (r.top + r.height / 2);
+  zoomState.tx -= px * (s1 / s0 - 1);
+  zoomState.ty -= py * (s1 / s0 - 1);
+  zoomState.scale = s1;
+  zoomApply();
+}
+
+function zoomFit() {
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var avail = Math.min(vw * 0.9 / zoomState.natW, vh * 0.78 / zoomState.natH);
+  zoomState.scale = Math.min(1, avail);
+  zoomState.tx = 0; zoomState.ty = 0;
+  zoomApply();
+}
+
+function zoomOne() {
+  zoomState.scale = 1;
+  zoomState.tx = 0; zoomState.ty = 0;
+  zoomApply();
+}
+
+function openZoom(src, title) {
+  var img = $('zoomImg');
+  zoomState.open = true;
+  $('zoom').classList.add('on');
+  $('zoomTitle').textContent = title || '';
+  img.onload = function () {
+    zoomState.natW = img.naturalWidth || 1;
+    zoomState.natH = img.naturalHeight || 1;
+    zoomFit();
+  };
+  img.src = src;
+  if (img.complete && img.naturalWidth) {
+    zoomState.natW = img.naturalWidth;
+    zoomState.natH = img.naturalHeight;
+    zoomFit();
+  }
+}
+
+function closeZoom() {
+  zoomState.open = false;
+  $('zoom').classList.remove('on');
+  $('zoom').classList.remove('drag');
+  $('zoomImg').removeAttribute('src');
+}
+
+/* 把任意 canvas / 图片元素变成可点击放大 */
+function bindZoom(el, getSrc, getTitle) {
+  el.classList.add('zoomable');
+  el.title = (el.title ? el.title + ' · ' : '') + '点击放大查看';
+  el.onclick = function (e) {
+    e.stopPropagation();
+    openZoom(getSrc(), getTitle ? getTitle() : '');
+  };
+}
+
+(function zoomBind() {
+  var z = $('zoom'), img = $('zoomImg');
+  var dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
+
+  z.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var factor = Math.pow(1.0015, -e.deltaY);
+    zoomAt(e.clientX, e.clientY, zoomState.scale * factor);
+  }, { passive: false });
+
+  z.addEventListener('mousedown', function (e) {
+    if (e.target !== img) return;
+    dragging = true; moved = false;
+    sx = e.clientX; sy = e.clientY;
+    ox = zoomState.tx; oy = zoomState.ty;
+    z.classList.add('drag');
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', function (e) {
+    if (!dragging) return;
+    var dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+    zoomState.tx = ox + dx;
+    zoomState.ty = oy + dy;
+    zoomApply();
+  });
+
+  window.addEventListener('mouseup', function () {
+    if (!dragging) return;
+    dragging = false;
+    z.classList.remove('drag');
+  });
+
+  img.addEventListener('dblclick', function (e) {
+    e.stopPropagation();
+    if (Math.abs(zoomState.scale - 1) < 0.001) zoomFit();
+    else zoomOne();
+  });
+
+  z.addEventListener('click', function (e) {
+    if (e.target === z && !moved) closeZoom();
+  });
+
+  $('zoomIn').onclick = function () { zoomAt(window.innerWidth / 2, window.innerHeight / 2, zoomState.scale * 1.25); };
+  $('zoomOut').onclick = function () { zoomAt(window.innerWidth / 2, window.innerHeight / 2, zoomState.scale / 1.25); };
+  $('zoomFit').onclick = zoomFit;
+  $('zoomOne').onclick = zoomOne;
+  $('zoomClose').onclick = closeZoom;
+
+  document.addEventListener('keydown', function (e) {
+    if (!zoomState.open) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeZoom(); }
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(window.innerWidth / 2, window.innerHeight / 2, zoomState.scale * 1.25); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomAt(window.innerWidth / 2, window.innerHeight / 2, zoomState.scale / 1.25); }
+    else if (e.key === '0') { e.preventDefault(); zoomFit(); }
+    else if (e.key === '1') { e.preventDefault(); zoomOne(); }
+  });
+})();
+
+/* ---------- 模式切换 ---------- */
+function setMode(m) {
+  var isGen = m === 'gen', isLab = m === 'lab';
+  $('paneGen').classList.toggle('hidden', !isGen);
+  $('paneOut').classList.toggle('hidden', !isGen);
+  $('paneLabIn').classList.toggle('hidden', !isLab);
+  $('paneLabOut').classList.toggle('hidden', !isLab);
+  $('paneDec').classList.toggle('hidden', isGen || isLab);
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) {
+    b.classList.toggle('on', b.getAttribute('data-mode') === m);
+  });
+}
+
+/* ---------- 事件绑定 ---------- */
+(function bind() {
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) {
+    b.onclick = function () { setMode(b.getAttribute('data-mode')); };
+  });
+
+  $('btnGen').onclick = doGenerate;
+  $('btnZip').onclick = doZip;
+  $('btnClear').onclick = function () {
+    $('txt').value = '';
+    genItems = [];
+    renderGen();
+  };
+  $('btnDemo').onclick = function () {
+    var vcard = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:张三', 'TEL:13800138000', 'END:VCARD'].join('\u0001');
+    $('txt').value = [
+      'https://example.com/order/A1001',
+      'WIFI:T:WPA;S:MyOffice;P:12345678;;',
+      '中文内容测试：二维码工坊',
+      '12345678901234',
+      vcard
+    ].join('\n');
+    doGenerate();
+  };
+  ['ecc', 'sizeSel', 'margin', 'style', 'fg', 'bg', 'prefix'].forEach(function (id) {
+    var el = $(id);
+    el.addEventListener('change', function () {
+      savePrefs();
+      if (genItems.length) renderGen();
+    });
+  });
+
+  $('btnLabGen').onclick = doLabGenerate;
+  $('btnLabPrint').onclick = doLabPrint;
+  $('btnLabZip').onclick = doLabZip;
+
+  $('btnLabImport').onclick = function () { $('labFile').click(); };
+  $('labFile').onchange = function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { toast('文件超过 20MB', true); return; }
+    var isCsv = /\.csv$/i.test(f.name);
+    if (isCsv) {
+      var r = new FileReader();
+      r.onload = function () {
+        try {
+          applyRows(parseDelimited(String(r.result)));
+          toast('已载入 ' + labRows.length + ' 条');
+        } catch (e) { toast('读取失败：' + e.message, true); }
+      };
+      r.readAsText(f, 'utf-8');
+    } else {
+      f.arrayBuffer().then(function (ab) {
+        return parseXlsx(ab);
+      }).then(function (rows) {
+        applyRows(rows);
+        toast('已载入 ' + labRows.length + ' 条');
+      }).catch(function (e) { toast('读取失败：' + e.message, true); });
+    }
+  };
+
+  $('btnLabDemo').onclick = function () {
+    $('labTxt').value = [
+      '编号\t名称\t规格',
+      'A1001\t螺丝刀\t6×100mm',
+      'A1002\t扳手套装\t8 件套',
+      'A1003\t卷尺\t5m',
+      'A1004\t电笔\t12–300V',
+      'A1005\t钳子\t6寸'
+    ].join('\n');
+    syncTextToRows();
+    $('mapCode').value = '编号';
+    $('mapTitle').value = '名称';
+    $('mapSub').value = '规格';
+    validateData();
+    renderLab();
+  };
+  $('btnLabClear').onclick = function () {
+    $('labTxt').value = '';
+    labRows = []; labHeaders = [];
+    refreshMapping();
+    renderLab();
+  };
+  $('labTxt').addEventListener('input', function () {
+    clearTimeout(labTxtTimer);
+    labTxtTimer = setTimeout(syncTextToRows, 400);
+  });
+
+  ['mapCode', 'mapTitle', 'mapSub'].forEach(function (id) {
+    $(id).addEventListener('change', function () { validateData(); });
+  });
+  ['labKind', 'barType', 'labEcc', 'barH', 'barQuiet', 'barText'].forEach(function (id) {
+    $(id).addEventListener('change', function () {
+      saveLabPrefs();
+      validateData();
+      if (labRows.length) renderLab();
+    });
+  });
+  ['labW', 'labH', 'labCols', 'labPad', 'labGap', 'labTitle', 'labFoot', 'labMark', 'labPrefix'].forEach(function (id) {
+    $(id).addEventListener('change', function () {
+      saveLabPrefs();
+      if (labRows.length) renderLab();
+    });
+  });
+  ['seqPre', 'seqSuf', 'seqStart', 'seqStep', 'seqPad', 'seqCount'].forEach(function (id) {
+    $(id).addEventListener('input', function () { updateSeqPrev(); saveLabPrefs(); });
+  });
+  $('btnSeq').onclick = function () { seqToRows(false); renderLab(); };
+  $('btnSeqAppend').onclick = function () { seqToRows(true); renderLab(); };
+
+  $('btnLogo').onclick = function () { $('logoFile').click(); };
+  $('logoFile').onchange = function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    var url = URL.createObjectURL(f);
+    var img = new Image();
+    img.onload = function () {
+      labLogo = img;
+      var pv = $('logoPrev');
+      pv.src = url;
+      pv.classList.add('on');
+      if (labRows.length) renderLab();
+      toast('Logo 已载入');
+    };
+    img.onerror = function () { toast('Logo 图片无法解析', true); };
+    img.src = url;
+  };
+  $('btnLogoClear').onclick = function () {
+    labLogo = null;
+    var pv = $('logoPrev');
+    pv.removeAttribute('src');
+    pv.classList.remove('on');
+    if (labRows.length) renderLab();
+  };
+
+  $('drop').onclick = function () { $('fileIn').click(); };
+  $('fileIn').onchange = function () {
+    if (this.files && this.files.length) handleFiles(this.files);
+    this.value = '';
+  };
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    $('drop').addEventListener(ev, function (e) {
+      e.preventDefault();
+      $('drop').classList.add('over');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    $('drop').addEventListener(ev, function (e) {
+      e.preventDefault();
+      $('drop').classList.remove('over');
+    });
+  });
+  $('drop').addEventListener('drop', function (e) {
+    if (e.dataTransfer && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  });
+  $('btnClearDec').onclick = function () { decItems = []; renderDec(); };
+  $('btnCopyAll').onclick = function () {
+    var ok = decItems.filter(function (x) { return x.ok; });
+    if (!ok.length) { toast('没有可复制的结果', true); return; }
+    copyText(ok.map(function (x) { return x.text; }).join('\n'));
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (zoomState.open) return;
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (!$('paneLabIn').classList.contains('hidden')) doLabGenerate();
+      else doGenerate();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+      if (!$('paneLabOut').classList.contains('hidden') && labRows.length) {
+        e.preventDefault();
+        doLabPrint();
+      }
+    } else if (e.key === '1' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      setMode('gen');
+    } else if (e.key === '2' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      setMode('lab');
+    } else if (e.key === '3' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      setMode('dec');
+    }
+  });
+})();
+
+var labTxtTimer = null;
+
+loadPrefs();
+loadLabPrefs();
+renderGen();
+refreshMapping();
+renderLab();
+renderDec();
+updateSeqPrev();
+$('footStat').textContent = '二维码 v1–40 · 纠错 L/M/Q/H · 条形码 CODE128 / EAN / UPC / CODE39 / ITF-14 · 标签工坊支持 Excel / CSV 导入与批量打印';
+
+</script>
+</body>
+</html>
