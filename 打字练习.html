@@ -228,7 +228,14 @@ const LS = {
 };
 
 const DEF_SET = { theme: 'dark', sound: true, kb: true, strict: false, size: 'md', fingers: true };
-let SET = Object.assign({}, DEF_SET, LS.get('set', {}));
+function sanitizeSet(s) {
+  const out = Object.assign({}, DEF_SET);
+  if (s && ['dark', 'light', 'sepia', 'pink'].indexOf(s.theme) >= 0) out.theme = s.theme;
+  if (s && ['sm', 'md', 'lg'].indexOf(s.size) >= 0) out.size = s.size;
+  ['sound', 'kb', 'strict', 'fingers'].forEach(k => { if (s && typeof s[k] === 'boolean') out[k] = s[k]; });
+  return out;
+}
+let SET = sanitizeSet(LS.get('set', {}));
 const saveSet = () => LS.set('set', SET);
 
 let PROG = LS.get('prog', {});       // { lessonId: {stars, wpm, acc} }
@@ -323,6 +330,12 @@ const FINGER_CN = {
   'thumb': '拇指'
 };
 const FCLASS = { 'L-pinky': 'f-pinky', 'L-ring': 'f-ring', 'L-middle': 'f-middle', 'L-index': 'f-index', 'R-index': 'f-index', 'R-middle': 'f-middle', 'R-ring': 'f-ring', 'R-pinky': 'f-pinky', 'thumb': 'f-thumb' };
+function applyFingers() {
+  $$('.kb .key', document).forEach(k => {
+    Object.keys(FCLASS).forEach(c => k.classList.remove(FCLASS[c]));
+    if (SET.fingers && FINGER[k.dataset.lo]) k.classList.add(FCLASS[FINGER[k.dataset.lo]]);
+  });
+}
 
 /* =========================================================
    2. 虚拟键盘组件
@@ -668,7 +681,7 @@ function genEn(n, punct) {
   return s;
 }
 function genZh(n) { let s = ''; while (s.length < n) s += pick(ZH_SENTS); return s.slice(0, n); }
-function genCode(n) { let s = ''; while (s.length < n) s += (s ? '\n\n' : '') + pick(CODE_SNIPPETS); return s; }
+function genCode(n) { let s = ''; while (s.length < n) s += (s ? '\n\n' : '') + pick(CODE_SNIPPETS); return s.slice(0, n); }
 function genNum(n) {
   let s = '';
   while (s.length < n) {
@@ -3183,7 +3196,7 @@ VIEWS.pk = function (v) {
 function renderPK(v, text) {
   const area = $('#pkArea', v);
   area.innerHTML =
-    '<div style="background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:Consolas,monospace;font-size:14px;line-height:1.9;max-height:120px;overflow:auto;margin-bottom:10px">' + esc(text) + '</div>' +
+    '<div style="background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:Consolas,monospace;font-size:14px;line-height:1.9;max-height:120px;overflow:auto;margin-bottom:10px;white-space:pre-wrap">' + esc(text) + '</div>' +
     '<div class="pkbar">' +
       '<div class="pkbox" id="pk1"><h4>玩家 1</h4><div class="v" id="pk1v">0%</div>' +
         '<textarea id="pkin1" style="width:100%;height:64px;margin-top:6px;background:var(--bg2);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-family:Consolas,monospace;font-size:12.5px;resize:none;outline:none"></textarea>' +
@@ -3358,10 +3371,15 @@ VIEWS.stats = function (v) {
       fr.onload = () => {
         try {
           const d = JSON.parse(fr.result);
-          if (Array.isArray(d.hist)) HIST = d.hist;
-          if (d.prog) PROG = d.prog;
-          if (d.errch) ERRCH = d.errch;
-          if (d.set) { SET = Object.assign(SET, d.set); saveSet(); applyTheme(); }
+          if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('shape');
+          const okHist = Array.isArray(d.hist) && d.hist.every(x => x && typeof x === 'object' && typeof x.mod === 'string');
+          const okProg = !Array.isArray(d.prog) && d.prog && typeof d.prog === 'object';
+          const okErrch = !Array.isArray(d.errch) && d.errch && typeof d.errch === 'object';
+          if (!okHist && !okProg && !okErrch && !d.set) throw new Error('shape');
+          if (okHist) HIST = d.hist.slice(0, 200);
+          if (okProg) PROG = d.prog;
+          if (okErrch) ERRCH = Object.fromEntries(Object.entries(d.errch).filter(([, n]) => Number.isFinite(n)));
+          if (d.set) { SET = sanitizeSet(Object.assign({}, SET, d.set)); saveSet(); applyTheme(); }
           saveHist(); saveProg(); LS.set('errch', ERRCH);
           toast('导入成功'); go('stats');
         } catch (e) { toast('文件格式不正确'); }
@@ -3419,7 +3437,7 @@ function openSettings() {
     SET[k] = !SET[k]; saveSet();
     b.classList.toggle('on', SET[k]);
     $$('.kb', document).forEach(kb => kb.classList.toggle('hide', !SET.kb));
-    if (k === 'fingers') go(CURRENT || 'home');
+    if (k === 'fingers') applyFingers();
   });
   $$('[data-act]', m).forEach(b => b.onclick = closeModal);
 }
